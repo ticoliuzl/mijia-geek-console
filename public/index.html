@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>米家极客版控制台</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script>
   // 尽早设置主题，避免闪烁
   (() => {
     let t = localStorage.getItem('geek-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    if (!['light', 'dark', 'glass'].includes(t)) t = 'light';
+    if (!['light', 'dark', 'pro', 'clear'].includes(t)) t = 'light';
     document.documentElement.dataset.theme = t;
     document.documentElement.dataset.tone = t === 'dark' ? 'dark' : 'light';
     document.documentElement.dataset.preset = localStorage.getItem('geek-preset') || 'classic';
@@ -17,14 +17,14 @@
 <style>
   /* 设计语言：固定语义色、等宽技术字体、140–200ms 状态过渡 */
   :root {
-    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --sans: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: "JetBrains Mono", "Noto Sans Mono", ui-monospace, monospace;
+    --sans: "Noto Sans SC", "Source Han Sans SC", sans-serif;
     --t: 160ms ease;
   }
   :root[data-tone=light] {
     --canvas: #f6f7f9; --panel: #ffffff; --mask: #ffffff; --line: #e2e8f0; --ink: #0f172a; --muted: #64748b; --dim: #cbd5e1;
     --dot: #d5dbe3; --hover: #f1f5f9; --active: #e0f2fe;
-    --trigger: #0891b2; --cond: #d97706; --action: #059669; --flow: #7c3aed; --guard: #e11d48;
+    --trigger: #0891b2; --cond: #d97706; --action: #059669; --flow: #6d5bd0; --guard: #e11d48;
     --tint: 0.08; --edge: #94a3b8; --shadow: 0 1px 3px rgba(15,23,42,.08);
   }
   :root[data-tone=dark] {
@@ -77,8 +77,12 @@
   :root[data-preset="notebook"] #viewport { background-image: linear-gradient(var(--dot) 1px, transparent 1px), linear-gradient(90deg, var(--dot) 1px, transparent 1px); background-size: 16px 16px; }
   :root[data-preset="notebook"] .node { box-shadow: none; border-style: solid; }
   * { box-sizing: border-box; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  button, header, nav, [role=button], [role=tab], .tabs, .port, .node .head { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+  .scroll, #viewport, #passport, #appearance { overscroll-behavior: contain; }
+  header { padding-top: max(8px, env(safe-area-inset-top)); padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
   [hidden] { display: none !important; }
-  body { margin: 0; font: 13px/1.5 var(--sans); color: var(--ink); background: var(--canvas); height: 100vh; display: flex; flex-direction: column; transition: background var(--t), color var(--t); }
+  body { margin: 0; font: 13px/1.5 var(--sans); color: var(--ink); background: var(--canvas); height: 100dvh; display: flex; flex-direction: column; -webkit-tap-highlight-color: transparent; transition: background var(--t), color var(--t); }
   .mono { font-family: var(--mono); }
   header { display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
   header h1 { font-size: 15px; margin: 0; font-weight: 700; letter-spacing: -.01em; }
@@ -206,7 +210,7 @@
   .pending.done { border-color: color-mix(in srgb, var(--action) 50%, transparent); background: color-mix(in srgb, var(--action) 7%, var(--panel)); }
   .pending.failed { border-color: color-mix(in srgb, var(--guard) 55%, transparent); background: color-mix(in srgb, var(--guard) 7%, var(--panel)); }
   .pending.rejected { border-color: var(--line); background: var(--panel); opacity: .7; }
-  .pending .t { font-weight: 600; margin-bottom: 4px; }
+  .pending .t { font-weight: 600; margin-bottom: 4px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 4px; }
   .pending .meta { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
   .pending .ok { color: var(--action); }
   .pending .bad { color: var(--guard); }
@@ -236,7 +240,7 @@
     backdrop-filter: blur(10px) saturate(1.6); -webkit-backdrop-filter: blur(10px) saturate(1.6);
     transition: transform 360ms cubic-bezier(.34,1.56,.64,1), box-shadow 200ms ease, background 200ms ease; overflow: hidden; }
   .lg-btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
-    background: radial-gradient(120px 60px at var(--mx) var(--my), rgba(255,255,255,.55), transparent 70%); opacity: 0; transition: opacity 200ms; }
+    background: radial-gradient(120px 60px at var(--mx) var(--my), rgba(255,255,255,.32), transparent 70%); opacity: 0; transition: opacity 200ms; }
   .lg-btn:hover { transform: translateY(-1px) scale(1.035); background: linear-gradient(180deg, color-mix(in srgb, var(--mask) 85%, white 15%), color-mix(in srgb, var(--mask) 75%, transparent)); }
   .lg-btn:hover::after { opacity: 1; }
   .lg-btn:active { transform: scale(.97); transition-duration: 120ms; }
@@ -244,6 +248,13 @@
   :root[data-tone=dark] .lg-btn { box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 -1px 0 rgba(0,0,0,.3), 0 6px 16px -8px rgba(0,0,0,.6); }
   :root[data-tone=dark] .lg-btn.primary { color: #020617; }
   .lg-btn:disabled { transform: none; }
+  /* 触屏设备（如平板）上保证 44px 触控热区 */
+  @media (pointer: coarse) { .tap-target, .lg-btn { min-height: 44px; min-width: 44px; } }
+  .ico { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
+  .ico .f { fill: currentColor; stroke: none; }
+  .ico.ok { color: var(--action); } .ico.bad { color: var(--guard); } .ico.warn { color: var(--cond); } .ico.note { color: var(--trigger); }
+  .ico.spin { animation: spin 1s linear infinite; }
+  .entry .ic { display: inline-flex; padding-top: 2px; }
   #appearBtn .sw { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12);
     background: conic-gradient(var(--trigger) 0 25%, var(--cond) 0 50%, var(--action) 0 75%, var(--flow) 0); }
 
@@ -254,10 +265,12 @@
   @keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(.96); } }
   .pop h3 { margin: 0 0 10px; font-size: 14px; }
   #settings { top: 56px; right: 16px; width: 360px; }
-  #appearance { top: 56px; right: 110px; width: 420px; }
+  #appearance { top: 64px; right: 110px; width: 440px; max-height: calc(100dvh - 80px); overflow: auto; }
   #appearance .sec { display: flex; align-items: center; gap: 6px; margin: 12px 0 8px; font-size: 10px; font-weight: 700; letter-spacing: .12em; color: var(--muted); }
   #appearance .sec span { font-weight: 400; letter-spacing: 0; margin-left: auto; }
-  .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .themes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  #appearance .reduce { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-size: 12px; cursor: pointer; }
+  #appearance .reduce small { display: block; color: var(--muted); font-size: 11px; }
   .theme-card.lg-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px; border-radius: 14px; text-align: left; background: transparent; }
   .theme-card small { color: var(--muted); font-size: 11px; }
   .theme-card[aria-pressed=true] { border-color: var(--trigger); box-shadow: 0 0 0 2px color-mix(in srgb, var(--trigger) 35%, transparent); }
@@ -267,9 +280,6 @@
   .pv-light b { left: 0; top: 10px; bottom: 0; width: 22%; background: #fff; border-radius: 0; box-shadow: 1px 0 0 #e2e8f0; } .pv-light em { left: 38%; top: 28px; width: 30%; height: 18px; border: 1.5px solid #0891b2; background: #fff; }
   .pv-dark { background: #020617; } .pv-dark i { inset: 0 0 auto 0; height: 10px; background: #0b1222; border-radius: 0; }
   .pv-dark b { left: 0; top: 10px; bottom: 0; width: 22%; background: #0b1222; border-radius: 0; } .pv-dark em { left: 38%; top: 28px; width: 30%; height: 18px; border: 1.5px solid #22d3ee; background: #0f172a; }
-  .pv-glass { background: radial-gradient(circle at 20% 30%, #7dd3fc, transparent 55%), radial-gradient(circle at 80% 70%, #f0abfc, transparent 55%), linear-gradient(135deg, #a5b4fc, #fbcfe8); }
-  .pv-glass i { left: 6%; right: 6%; top: 5px; height: 8px; border-radius: 6px; background: rgba(255,255,255,.55); }
-  .pv-glass b { left: 6%; top: 17px; bottom: 6px; width: 20%; border-radius: 6px; background: rgba(255,255,255,.5); } .pv-glass em { left: 40%; top: 30px; width: 30%; height: 16px; border-radius: 6px; background: rgba(255,255,255,.65); }
   .styles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
   .style-chip.lg-btn { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 12px; background: transparent; text-align: left; }
   .style-chip[aria-pressed=true] { border-color: var(--trigger); background: color-mix(in srgb, var(--trigger) 10%, transparent); }
@@ -282,54 +292,188 @@
   .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; }
   .lg-btn.danger-fill { color: #fff; border-color: transparent; background: linear-gradient(180deg, color-mix(in srgb, var(--cond) 75%, white 25%), var(--cond)); }
 
-  /* ===== 液态玻璃主题：画布铺满，所有面板悬浮 ===== */
-  :root[data-theme=glass] {
-    --panel: rgba(255,255,255,.42); --mask: rgba(255,255,255,.6); --line: rgba(255,255,255,.55); --hover: rgba(255,255,255,.4); --active: rgba(255,255,255,.55);
-    --canvas: transparent; --dot: rgba(255,255,255,.35); --edge: rgba(30,41,59,.45); --shadow: 0 8px 24px -10px rgba(30,41,59,.35);
-    --wall: radial-gradient(60vw 60vh at 12% 18%, #7dd3fc 0, transparent 60%), radial-gradient(50vw 55vh at 88% 22%, #c4b5fd 0, transparent 60%),
-            radial-gradient(55vw 60vh at 75% 90%, #f9a8d4 0, transparent 60%), radial-gradient(45vw 50vh at 20% 85%, #6ee7b7 0, transparent 60%),
-            linear-gradient(135deg, #e0e7ff, #fdf2f8);
+
+  /* ===== 主题「空间光学」：按 app-craft-pro 规则 1–4 —— 四极柔光场、清透玻璃 + 顶左亮棱 + 同色焦散底影、同心圆角、二八配色 ===== */
+  :root[data-theme=pro] {
+    --sans: "Noto Sans SC", "Source Han Sans SC", sans-serif;
+    --mono: "JetBrains Mono", "Noto Sans Mono", ui-monospace, monospace;
+    --field:
+      radial-gradient(58% 64% at 18% 20%, rgba(56, 152, 255, 0.30) 0%, transparent 62%),
+      radial-gradient(54% 58% at 84% 22%, rgba(255, 166, 108, 0.26) 0%, transparent 60%),
+      radial-gradient(58% 60% at 52% 86%, rgba(36, 200, 150, 0.28) 0%, transparent 64%),
+      radial-gradient(46% 52% at 88% 82%, rgba(138, 122, 248, 0.16) 0%, transparent 58%),
+      #DCE7F5;
+    --glass: linear-gradient(154deg, rgba(255,255,255,0.68) 0%, rgba(240,248,255,0.32) 52%, rgba(255,255,255,0.56) 100%);
+    --rim: rgba(255, 255, 255, 0.94);
+    --bevel: inset 0 1.6px 0 rgba(255, 255, 255, 0.98), inset 1.4px 0 0 rgba(255, 255, 255, 0.85);
+    --caustic-blue: 0 20px 44px -14px rgba(14, 165, 233, 0.24), 0 6px 16px rgba(10, 28, 64, 0.08);
+    --caustic-emerald: 0 22px 48px -14px rgba(16, 185, 129, 0.26), 0 6px 16px rgba(10, 28, 64, 0.08);
+    --caustic-amber: 0 22px 48px -14px rgba(245, 158, 11, 0.24), 0 6px 16px rgba(10, 28, 64, 0.08);
+    --r-outer: 28px; --pad-card: 10px; --r-inner: calc(var(--r-outer) - var(--pad-card));
+    --panel: transparent; --mask: rgba(255,255,255,.62); --line: rgba(15,23,42,.08); --hover: rgba(255,255,255,.5); --active: rgba(255,255,255,.72);
+    --ink: #0B1320; --muted: #475569; --edge: rgba(11,19,32,.32); --dot: rgba(255,255,255,.55); --t: 200ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  :root[data-theme=glass] body { background: var(--wall) fixed; }
-  :root[data-theme=glass] .glass { background: var(--panel); border: 1px solid var(--line) !important;
-    backdrop-filter: blur(22px) saturate(1.8); -webkit-backdrop-filter: blur(22px) saturate(1.8);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.8), inset 0 0 0 1px rgba(255,255,255,.15), 0 20px 50px -24px rgba(30,41,59,.45); }
-  @supports (backdrop-filter: url(#lg-refract)) {
-    :root[data-theme=glass] .glass.refract { backdrop-filter: url(#lg-refract) blur(18px) saturate(1.9); }
+  :root[data-theme=pro] body { background: var(--field); background-attachment: fixed; padding: 16px; gap: 16px; display: grid; grid-template-rows: auto 1fr; font-family: var(--sans); font-variant-numeric: tabular-nums; }
+  :root[data-theme=pro] main { gap: 16px; grid-template-columns: 240px 1fr 360px; }
+  :root[data-theme=pro] body.panel-closed main { grid-template-columns: 240px 1fr; }
+  :root[data-theme=pro] body.panel-closed .right { display: none; }
+  :root[data-theme=pro] :is(header, .left, .center, .right, .pop) {
+    background: var(--glass); border: 1.4px solid var(--rim); border-radius: var(--r-outer);
+    backdrop-filter: blur(26px) saturate(185%); -webkit-backdrop-filter: blur(26px) saturate(185%);
+    box-shadow: var(--bevel), var(--caustic-blue); overflow: hidden;
   }
-  :root[data-theme=glass] header { position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10; border-radius: 22px; padding: 8px 10px 8px 18px; }
-  :root[data-theme=glass] main { display: block; position: fixed; inset: 0; }
-  :root[data-theme=glass] .center { position: absolute; inset: 0; }
-  :root[data-theme=glass] #viewport { position: absolute; inset: 0; background-color: transparent; }
-  :root[data-theme=glass] .left { position: absolute; z-index: 5; top: 76px; left: 12px; bottom: 12px; width: 260px; border-radius: 22px; overflow: hidden; }
-  :root[data-theme=glass] .right { position: absolute; z-index: 5; top: 76px; right: 12px; bottom: 12px; width: 360px; border-radius: 22px; overflow: hidden;
-    transition: transform 420ms cubic-bezier(.34,1.3,.64,1), opacity 240ms ease; }
-  :root[data-theme=glass] body.panel-closed .right { visibility: visible; transform: translateX(calc(100% + 24px)); opacity: 0; pointer-events: none; }
-  :root[data-theme=glass] .toolbar { position: absolute; z-index: 6; left: 50%; bottom: 18px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 680px);
-    border-radius: 999px; padding: 6px 8px 6px 18px; min-height: 0; }
-  :root[data-theme=glass] .toolbar .legend { display: none; }
-  :root[data-theme=glass] .tabs, :root[data-theme=glass] .right h2, :root[data-theme=glass] .item { border-color: rgba(255,255,255,.45); }
-  :root[data-theme=glass] .room { background: rgba(255,255,255,.35); }
-  :root[data-theme=glass] .node { background: rgba(255,255,255,.55); backdrop-filter: blur(14px) saturate(1.6); -webkit-backdrop-filter: blur(14px) saturate(1.6);
-    border-color: color-mix(in srgb, var(--c) 55%, white); border-radius: 16px;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 10px 30px -14px color-mix(in srgb, var(--c) 60%, transparent); }
-  :root[data-theme=glass] .node::before { border-radius: 15px; opacity: .1; }
-  :root[data-theme=glass] #passport { top: 76px; right: 384px; border-radius: 20px; }
-  :root[data-theme=glass] body.panel-closed #passport { right: 12px; }
-  :root[data-theme=glass] #toast { bottom: 84px; border-radius: 18px; }
-  :root[data-theme=glass] pre { background: rgba(255,255,255,.45); }
-  :root[data-theme=glass] input[type=text] { background: rgba(255,255,255,.55); border-color: rgba(255,255,255,.7); }
+  :root[data-theme=pro] header { border-radius: 999px; padding: 8px 10px 8px 22px; }
+  /* 二八配色：只有画布和待确认两处主角卡透出彩光 */
+  :root[data-theme=pro] .center { background: radial-gradient(85% 90% at 24% 24%, rgba(52, 211, 153, 0.16) 0%, transparent 72%), var(--glass); box-shadow: var(--bevel), var(--caustic-emerald); }
+  :root[data-theme=pro] .toolbar { background: transparent; border: 0; padding: 12px 14px 4px 22px; }
+  :root[data-theme=pro] #viewport { background-color: transparent; }
+  :root[data-theme=pro] .tabs { margin: var(--pad-card); padding: 4px; border: 0; border-radius: var(--r-inner); background: rgba(255,255,255,.35); }
+  :root[data-theme=pro] .tabs button { border-radius: calc(var(--r-inner) - 4px); }
+  :root[data-theme=pro] .tabs button.active { background: rgba(255,255,255,.85); box-shadow: var(--bevel), 0 6px 14px -8px rgba(14,165,233,.4); }
+  :root[data-theme=pro] .item { margin: 0 var(--pad-card) 4px; border: 0; border-radius: var(--r-inner); }
+  :root[data-theme=pro] .item.active { background: rgba(255,255,255,.78); box-shadow: var(--bevel), 0 10px 22px -14px rgba(14,165,233,.45); }
+  :root[data-theme=pro] .room { background: transparent; }
+  :root[data-theme=pro] .right h2 { border: 0; }
+  :root[data-theme=pro] .pending { border: 1.4px solid var(--rim); border-radius: var(--r-inner); margin: 0 var(--pad-card) var(--pad-card);
+    background: radial-gradient(85% 90% at 78% 24%, rgba(251, 146, 60, 0.22) 0%, transparent 72%), var(--glass); box-shadow: var(--bevel), var(--caustic-amber); }
+  :root[data-theme=pro] .pending.done { background: var(--glass); box-shadow: var(--bevel), var(--caustic-emerald); }
+  :root[data-theme=pro] .pending.failed, :root[data-theme=pro] .pending.rejected { background: var(--glass); box-shadow: var(--bevel); }
+  :root[data-theme=pro] .bulk { border-radius: var(--r-inner); margin: 0 var(--pad-card) var(--pad-card); }
+  :root[data-theme=pro] .entry.note, :root[data-theme=pro] .entry.pending-e { background: rgba(255,255,255,.4); }
+  :root[data-theme=pro] .node { --r: 20px; background: var(--glass); border: 1.4px solid var(--rim); border-radius: var(--r);
+    backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%);
+    box-shadow: var(--bevel), 0 18px 36px -16px color-mix(in srgb, var(--c) 55%, transparent), 0 4px 12px rgba(10,28,64,.06); }
+  :root[data-theme=pro] .node::before { border-radius: calc(var(--r) - 1px); opacity: 0; }
+  :root[data-theme=pro] .node.selected { background: radial-gradient(85% 90% at 24% 24%, color-mix(in srgb, var(--c) 26%, transparent) 0%, transparent 72%), var(--glass);
+    box-shadow: var(--bevel), 0 22px 44px -14px color-mix(in srgb, var(--c) 70%, transparent); }
+  :root[data-theme=pro] .lg-btn { background: var(--glass); border: 1.4px solid var(--rim); box-shadow: var(--bevel), 0 10px 22px -14px rgba(14,165,233,.45);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease; }
+  :root[data-theme=pro] .lg-btn.primary { color: #fff; border-color: rgba(255,255,255,.6);
+    background: radial-gradient(90% 120% at 30% 0%, rgba(255,255,255,.45), transparent 60%), linear-gradient(180deg, #38BDF8, #0EA5E9);
+    box-shadow: inset 0 1.6px 0 rgba(255,255,255,.7), 0 14px 28px -12px rgba(14,165,233,.6); }
+  :root[data-theme=pro] .pop { background: rgba(244, 249, 255, 0.86); }
+  :root[data-theme=pro] .lg-btn.danger-fill { color: #fff; border-color: rgba(255,255,255,.6);
+    background: radial-gradient(90% 120% at 30% 0%, rgba(255,255,255,.45), transparent 60%), linear-gradient(180deg, #FBBF24, #F59E0B);
+    box-shadow: inset 0 1.6px 0 rgba(255,255,255,.7), 0 14px 28px -12px rgba(245,158,11,.6); }
+  :root[data-theme=pro] #passport, :root[data-theme=pro] #toast { background: var(--glass); border: 1.4px solid var(--rim); border-radius: var(--r-outer);
+    backdrop-filter: blur(26px) saturate(185%); box-shadow: var(--bevel), var(--caustic-blue); }
+  :root[data-theme=pro] #passport .row { border-color: rgba(255,255,255,.6); }
+  :root[data-theme=pro] pre { background: rgba(255,255,255,.5); border-radius: 12px; }
+  :root[data-theme=pro] input[type=text] { font-size: 16px; border-radius: 999px; background: rgba(255,255,255,.72); border: 1.4px solid var(--rim); }
+  @supports (corner-shape: squircle) { :root[data-theme=pro] :is(.left, .center, .right, .pending, .node, .item) { corner-shape: squircle; } }
+
+  /* ===== 主题「清透表镜」：按 app-craft-clear 规则 1–6 —— 自然天光底、Z1 阅读卡、Z2 带微噪点毛玻璃、Z3 无色切割玻璃控件、4/8px 间距 ===== */
+  :root[data-theme=clear] {
+    --sans: "Noto Sans SC", "Source Han Sans SC", sans-serif;
+    --mono: "JetBrains Mono", "Noto Sans Mono", ui-monospace, monospace;
+    --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px;
+    --field:
+      radial-gradient(58% 64% at 14% 10%, rgba(150, 200, 240, 0.30) 0%, transparent 64%),
+      radial-gradient(48% 56% at 88% 16%, rgba(255, 236, 214, 0.24) 0%, transparent 62%),
+      radial-gradient(52% 58% at 62% 94%, rgba(170, 225, 215, 0.18) 0%, transparent 64%),
+      #E9EEF3;
+    --z1: rgba(255, 255, 255, 0.82); --z1-line: rgba(16, 40, 68, 0.075);
+    --z1-shadow: 0 1px 2px rgba(16, 40, 68, 0.04), 0 10px 28px -18px rgba(16, 40, 68, 0.22);
+    --z2: rgba(244, 247, 250, 0.72); --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.025'/%3E%3C/svg%3E");
+    --inner-tint: rgba(16, 46, 78, 0.036);
+    --panel: transparent; --mask: var(--z1); --line: var(--z1-line); --hover: var(--inner-tint); --active: rgba(255,255,255,.6);
+    --ink: #141C26; --muted: #5B6775; --edge: rgba(20,28,38,.28); --dot: rgba(16,40,68,.08); --shadow: var(--z1-shadow);
+    --t: 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  :root[data-theme=clear] body { background: var(--field); background-attachment: fixed; font-family: var(--sans); font-variant-numeric: tabular-nums;
+    display: grid; grid-template-columns: 248px 1fr 344px; grid-template-rows: 56px 1fr;
+    grid-template-areas: "left head head" "left center right"; }
+  :root[data-theme=clear] body.panel-closed { grid-template-columns: 248px 1fr 0; }
+  :root[data-theme=clear] body.panel-closed .right { display: none; }
+  :root[data-theme=clear] main { display: contents; }
+  :root[data-theme=clear] header { grid-area: head; background: transparent; border: 0; padding: 0 var(--sp-4) 0 var(--sp-6); }
+  :root[data-theme=clear] header h1 { display: none; }
+  /* Z2：左侧连续毛玻璃导航，带 2.5% 微噪点，品牌名放在侧栏顶部 */
+  :root[data-theme=clear] .left { grid-area: left; background: var(--noise), var(--z2); border: 0; border-right: 1px solid var(--z1-line);
+    backdrop-filter: blur(40px) saturate(160%); -webkit-backdrop-filter: blur(40px) saturate(160%); padding: 0 var(--sp-3); }
+  :root[data-theme=clear] .left::before { content: "米家极客版控制台"; display: block; padding: 18px var(--sp-2) var(--sp-4); font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
+  :root[data-theme=clear] .tabs { border: 0; gap: var(--sp-1); margin-bottom: var(--sp-2); }
+  :root[data-theme=clear] .tabs button { border-radius: 999px; padding: 6px; }
+  :root[data-theme=clear] .tabs button.active { box-shadow: none; }
+  :root[data-theme=clear] .item { border: 0; border-radius: 12px; padding: var(--sp-2) var(--sp-3); margin-bottom: 2px; }
+  :root[data-theme=clear] .item .sub { margin-top: 2px; }
+  :root[data-theme=clear] .item.active { box-shadow: none; }
+  :root[data-theme=clear] .room { background: transparent; padding: var(--sp-3) var(--sp-3) var(--sp-1); }
+  /* Z1：画布和记录是安静的阅读卡 */
+  :root[data-theme=clear] .center { grid-area: center; margin: 0 var(--sp-4) var(--sp-4) var(--sp-4); }
+  :root[data-theme=clear] .right { grid-area: right; margin: 0 var(--sp-4) var(--sp-4) 0; }
+  :root[data-theme=clear] :is(.center, .right) { background: var(--z1); border: 1px solid var(--z1-line); border-radius: 20px; box-shadow: var(--z1-shadow); overflow: hidden; }
+  :root[data-theme=clear] .toolbar { background: transparent; border-bottom: 1px solid var(--z1-line); padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-5); }
+  :root[data-theme=clear] #viewport { background-color: transparent; }
+  :root[data-theme=clear] .right h2 { border: 0; padding: var(--sp-4) var(--sp-5) var(--sp-2); }
+  :root[data-theme=clear] .pending { border: 0; border-radius: 12px; margin: 0 var(--sp-3) var(--sp-2); padding: var(--sp-3); background: var(--inner-tint); }
+  :root[data-theme=clear] .pending:not(.done):not(.failed):not(.rejected) { background: radial-gradient(90% 120% at 90% 0%, rgba(120,192,255,.16), transparent 70%), var(--inner-tint); }
+  :root[data-theme=clear] .bulk { border-radius: 12px; margin: 0 var(--sp-3) var(--sp-2); background: var(--inner-tint); }
+  :root[data-theme=clear] .entry { padding: var(--sp-2) var(--sp-5); }
+  :root[data-theme=clear] .entry.note, :root[data-theme=clear] .entry.pending-e { background: transparent; box-shadow: none; }
+  :root[data-theme=clear] .node { background: rgba(255,255,255,.9); border: 1px solid var(--z1-line); border-radius: 14px; box-shadow: var(--z1-shadow); }
+  :root[data-theme=clear] .node::before { opacity: 0; }
+  :root[data-theme=clear] .node .head { letter-spacing: .04em; }
+  :root[data-theme=clear] .node.selected { box-shadow: 0 0 0 3px rgba(120,192,255,.38), var(--z1-shadow); }
+  :root[data-theme=clear] .node.d-added { box-shadow: 0 0 0 3px color-mix(in srgb, var(--action) 30%, transparent), var(--z1-shadow); }
+  :root[data-theme=clear] .node.d-changed { box-shadow: 0 0 0 3px color-mix(in srgb, var(--cond) 34%, transparent), var(--z1-shadow); }
+  /* Z3：表镜无色切割液态玻璃，只用于按钮和侧栏选中胶囊 —— 静止近乎透明，45° 1px 斜切亮棱，指针划过才亮起蓝光 */
+  :root[data-theme=clear] :is(.lg-btn, .item.active, .tabs button.active) { position: relative; border: 0; background-color: rgba(255,255,255,.46); background-image: none;
+    backdrop-filter: blur(24px) saturate(190%); -webkit-backdrop-filter: blur(24px) saturate(190%);
+    box-shadow: 0 1px 2px rgba(15,24,36,.055), 0 8px 22px -12px rgba(15,24,36,.16); }
+  :root[data-theme=clear] :is(.lg-btn, .item.active, .tabs button.active)::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 2;
+    background: linear-gradient(135deg, rgba(255,255,255,1) 0%, rgba(15,24,36,.14) 44%, rgba(15,24,36,.11) 60%, rgba(255,255,255,.94) 100%);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  :root[data-theme=clear] .lg-btn { height: 36px; padding: 0 var(--sp-5) 1px; color: var(--ink); transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease; }
+  :root[data-theme=clear] .lg-btn.has-ico { padding-left: 16px; }
+  :root[data-theme=clear] .lg-btn::after { display: none; }
+  :root[data-theme=clear] .lg-btn:hover { transform: none; background-color: rgba(255,255,255,.66);
+    background-image: radial-gradient(112px circle at var(--mx, 50%) var(--my, 20%), rgba(120, 192, 255, 0.36) 0%, transparent 72%); }
+  :root[data-theme=clear] .lg-btn:active { transform: scale(.965); }
+  :root[data-theme=clear] .lg-btn.primary { color: #0B4A7A; background-color: rgba(255,255,255,.55);
+    background-image: radial-gradient(120% 140% at 50% 0%, rgba(120,192,255,.30), transparent 70%); }
+  :root[data-theme=clear] .lg-btn.primary:hover { background-image: radial-gradient(112px circle at var(--mx, 50%) var(--my, 20%), rgba(120,192,255,.34) 0%, transparent 72%); }
+  :root[data-theme=clear] .lg-btn.danger-fill { color: #8A4B05; background-image: radial-gradient(120% 140% at 50% 0%, rgba(245,170,80,.32), transparent 70%); }
+  :root[data-theme=clear] .theme-card.lg-btn, :root[data-theme=clear] .style-chip.lg-btn { height: auto; padding: var(--sp-2); }
+  :root[data-theme=clear] :is(.theme-card, .style-chip)[aria-pressed=true] { background-color: rgba(255,255,255,.75); background-image: radial-gradient(120% 140% at 50% 0%, rgba(120,192,255,.22), transparent 70%); }
+  /* Z2：弹出层和浮动面板 */
+  :root[data-theme=clear] :is(.pop, #passport, #toast) { background: var(--noise), rgba(246,248,251,.8); border: 1px solid var(--z1-line); border-radius: 20px;
+    backdrop-filter: blur(48px) saturate(170%); -webkit-backdrop-filter: blur(48px) saturate(170%); box-shadow: 0 1px 2px rgba(16,40,68,.05), 0 24px 56px -24px rgba(16,40,68,.35); }
+  :root[data-theme=clear] #dialog { background: rgba(10, 16, 24, .18); }
+  :root[data-theme=clear] pre { background: var(--inner-tint); border-radius: 8px; }
+  :root[data-theme=clear] input[type=text] { font-size: 16px; border-radius: 12px; border: 0; background: var(--inner-tint); padding: 6px 12px; }
+  :root[data-theme=clear] .h1, :root[data-theme=clear] .toolbar .title { font-weight: 600; }
+
+  /* 降低透明度：两个玻璃主题都退回实底 */
+  :root[data-reduce=true] *, :root[data-reduce=true] *::before { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  :root[data-reduce=true][data-theme=pro] { --glass: #F3F7FC; }
+  :root[data-reduce=true][data-theme=pro] .pop { background: #F3F7FC; }
+  :root[data-reduce=true][data-theme=clear] { --z1: #FFFFFF; --z2: #F1F4F7; --noise: none; }
+  :root[data-reduce=true][data-theme=clear] :is(.pop, #passport, #toast) { background: #F6F8FA; }
+  @media (prefers-reduced-transparency: reduce) {
+    :root:is([data-theme=pro], [data-theme=clear]) *, :root:is([data-theme=pro], [data-theme=clear]) *::before { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  }
+
+  /* 主题预览图 */
+  .pv-pro { background: radial-gradient(circle at 18% 22%, rgba(56,152,255,.45), transparent 55%), radial-gradient(circle at 84% 24%, rgba(255,166,108,.4), transparent 55%), radial-gradient(circle at 52% 90%, rgba(36,200,150,.4), transparent 60%), #DCE7F5; }
+  .pv-pro i { left: 6%; right: 6%; top: 5px; height: 9px; border-radius: 9px; background: rgba(255,255,255,.7); box-shadow: inset 0 1px 0 #fff; }
+  .pv-pro b { left: 6%; top: 19px; bottom: 6px; width: 22%; border-radius: 8px; background: rgba(255,255,255,.6); box-shadow: inset 0 1px 0 #fff; }
+  .pv-pro em { left: 34%; right: 6%; top: 19px; bottom: 6px; border-radius: 8px; background: radial-gradient(circle at 25% 25%, rgba(52,211,153,.3), transparent 70%), rgba(255,255,255,.55); box-shadow: inset 0 1px 0 #fff, 0 8px 14px -8px rgba(16,185,129,.6); }
+  .pv-clear { background: radial-gradient(circle at 14% 10%, rgba(150,200,240,.32), transparent 60%), #E9EEF3; }
+  .pv-clear i { left: 0; top: 0; bottom: 0; width: 26%; border-radius: 0; background: rgba(244,247,250,.85); box-shadow: 1px 0 0 rgba(16,40,68,.08); }
+  .pv-clear b { left: 32%; right: 6%; top: 8px; height: 8px; border-radius: 8px; background: transparent; }
+  .pv-clear em { left: 32%; right: 6%; top: 16px; bottom: 6px; border-radius: 6px; background: rgba(255,255,255,.9); box-shadow: 0 0 0 1px rgba(16,40,68,.07); }
 </style>
 </head>
 <body>
-<header class="glass refract">
+<header>
   <h1>米家极客版控制台</h1>
   <div class="status"><span class="dot" id="dot"></span><span id="statusText">未连接</span></div>
   <span class="mode-auto" id="modeBadge" hidden title="当前为自动批准，点击修改">自动批准</span>
   <div class="spacer"></div>
-  <button id="appearBtn" class="lg-btn" title="外观：主题与画面风格（T / S）"><span class="sw" id="appearSw"></span><span id="appearText">外观</span></button>
-  <button id="refreshBtn" class="lg-btn" disabled title="重新读取设备和规则">↻ 刷新</button>
-  <button id="settingsBtn" class="lg-btn" title="设置">⚙ 设置<span class="count" hidden title="待确认数量"></span></button>
+  <button id="appearBtn" class="tap-target lg-btn" title="外观：主题与画面风格（T / S）"><span class="sw" id="appearSw"></span><span id="appearText">外观</span></button>
+  <button id="refreshBtn" class="tap-target lg-btn has-ico" disabled title="重新读取设备和规则"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/></svg>刷新</button>
+  <button id="settingsBtn" class="tap-target lg-btn has-ico" title="设置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>设置<span class="count" hidden title="待确认数量"></span></button>
 </header>
 <div id="appearance" class="pop" hidden role="dialog" aria-label="外观">
   <h3>外观</h3>
@@ -337,8 +481,10 @@
   <div class="themes">
     <button class="theme-card lg-btn" data-pick-theme="light"><span class="pv pv-light"><i></i><b></b><em></em></span><strong>浅色</strong><small>明亮的工作台</small></button>
     <button class="theme-card lg-btn" data-pick-theme="dark"><span class="pv pv-dark"><i></i><b></b><em></em></span><strong>深色</strong><small>夜间护眼</small></button>
-    <button class="theme-card lg-btn" data-pick-theme="glass"><span class="pv pv-glass"><i></i><b></b><em></em></span><strong>液态玻璃</strong><small>悬浮面板，画布铺满</small></button>
+    <button class="theme-card lg-btn" data-pick-theme="pro"><span class="pv pv-pro"><i></i><b></b><em></em></span><strong>空间光学</strong><small>柔光场与彩影玻璃，面板悬浮留白</small></button>
+    <button class="theme-card lg-btn" data-pick-theme="clear"><span class="pv pv-clear"><i></i><b></b><em></em></span><strong>清透表镜</strong><small>连续侧栏，安静阅读卡</small></button>
   </div>
+  <label class="reduce"><input type="checkbox" id="reduceT"><span>降低透明度<small>玻璃主题改用实底，阅读更清楚</small></span></label>
   <div class="sec">画面风格<kbd>S</kbd><span>节点的形状、字体和配色</span></div>
   <div class="styles" id="styleList"></div>
 </div>
@@ -346,13 +492,6 @@
   <h3 id="dlgTitle"></h3><p id="dlgMsg"></p>
   <div class="dlg-actions"><button class="lg-btn" id="dlgCancel">取消</button><button class="lg-btn primary" id="dlgOk">确定</button></div>
 </div></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <filter id="lg-refract" x="0" y="0" width="100%" height="100%">
-    <feTurbulence type="fractalNoise" baseFrequency="0.006 0.009" numOctaves="2" seed="11" result="n"/>
-    <feGaussianBlur in="n" stdDeviation="3" result="nb"/>
-    <feDisplacementMap in="SourceGraphic" in2="nb" scale="38" xChannelSelector="R" yChannelSelector="G"/>
-  </filter>
-</svg>
 <div id="settings" class="pop" hidden role="dialog" aria-label="设置">
   <h3>设置</h3>
   <fieldset>
@@ -369,7 +508,7 @@
   <div style="text-align:right"><button class="lg-btn primary" id="settingsClose">完成</button></div>
 </div>
 <main>
-  <aside class="left glass">
+  <aside class="left">
     <div class="tabs">
       <button class="active" data-tab="rules">规则</button>
       <button data-tab="devices">设备</button>
@@ -382,7 +521,7 @@
   </aside>
 
   <section class="center">
-    <div class="toolbar glass refract">
+    <div class="toolbar">
       <span class="title" id="viewTitle">未选择规则</span>
       <span id="viewBadge"></span>
       <div class="legend" id="legend">
@@ -392,19 +531,19 @@
         <span style="color:var(--flow)"><i></i>流程</span>
       </div>
       <div class="spacer"></div>
-      <button id="traceBtn" class="lg-btn" title="按触发顺序播放信号流（L）">▶ 播放<kbd>L</kbd></button>
-      <button id="fitBtn" class="lg-btn" title="适应窗口（F）">适应<kbd>F</kbd></button>
-      <button id="diagramBtn" class="lg-btn primary" title="生成可分享的流程图，沿用当前画面风格">生成流程图</button>
+      <button id="traceBtn" class="tap-target lg-btn" title="按触发顺序播放信号流（L）"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M7 5v14l11-7Z" style="transform:translateX(1px)"/></svg>播放<kbd>L</kbd></button>
+      <button id="fitBtn" class="tap-target lg-btn" title="适应窗口（F）">适应<kbd>F</kbd></button>
+      <button id="diagramBtn" class="tap-target lg-btn primary" title="生成可分享的流程图，沿用当前画面风格">生成流程图</button>
     </div>
     <div id="viewport">
       <div id="canvas"><svg id="edges"></svg></div>
       <div class="empty" id="emptyHint">在左侧选择一条规则，或在对话中告诉 AI 助手你的需求</div>
-      <div id="passport" class="glass" hidden></div>
-      <div id="toast" class="glass" hidden title="点击打开操作记录"></div>
+      <div id="passport" hidden></div>
+      <div id="toast" hidden title="点击打开操作记录"></div>
     </div>
   </section>
 
-  <aside class="right glass">
+  <aside class="right">
     <div class="login" id="loginBox">
       <p>在米家 App 中获取极客版登录码后输入：</p>
       <input type="text" id="passcode" placeholder="登录码" inputmode="numeric" style="width:140px">
@@ -436,8 +575,19 @@ const PORTS = {
 };
 const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
 
+const ICON = {
+  play: '<path class="f" d="M7 5v14l11-7Z" style="transform:translateX(1px)"/>',
+  stop: '<rect class="f" x="6" y="6" width="12" height="12" rx="2"/>',
+  ok: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  spin: '<path d="M21 12a9 9 0 1 1-6.2-8.6"/>',
+};
+const ic = (k, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtTime = (t) => new Date(t).toLocaleTimeString('zh-CN', { hour12: false });
 
 let S = { connected: false, devices: {}, rules: [], graphs: {}, pending: [], log: [] };
@@ -447,7 +597,7 @@ const specs = {};
 const logEls = new Map();
 
 // ---------- 外观：主题 + 画面风格 ----------
-const THEMES = [['light', '浅色'], ['dark', '深色'], ['glass', '液态玻璃']];
+const THEMES = [['light', '浅色'], ['dark', '深色'], ['pro', '空间光学'], ['clear', '清透表镜']];
 const PRESETS = ['classic', 'signal-flow', 'blueprint', 'editorial', 'sketch', 'pastel', 'playbook', 'notebook'];
 const PRESET_INFO = {
   classic: ['经典', '稳定默认'], 'signal-flow': ['信号流', '突出流向'], blueprint: ['蓝图', '工程评审'], editorial: ['编辑风格', '发布说明'],
@@ -493,6 +643,9 @@ function renderStyleList() {
   renderAppearance();
 }
 document.querySelectorAll('[data-pick-theme]').forEach((b) => b.onclick = () => setTheme(b.dataset.pickTheme));
+document.documentElement.dataset.reduce = localStorage.getItem('geek-reduce') === 'true';
+$('#reduceT').checked = document.documentElement.dataset.reduce === 'true';
+$('#reduceT').onchange = (e) => { document.documentElement.dataset.reduce = e.target.checked; localStorage.setItem('geek-reduce', e.target.checked); };
 const cycleTheme = () => setTheme(THEMES[(THEMES.findIndex((x) => x[0] === document.documentElement.dataset.theme) + 1) % THEMES.length][0]);
 const cyclePreset = () => setPreset(PRESETS[(PRESETS.indexOf(document.documentElement.dataset.preset) + 1) % PRESETS.length]);
 
@@ -591,7 +744,7 @@ function setPanel(open, remember = true) {
   panelOpen = open;
   if (remember) localStorage.setItem('geek-panel', open ? 'open' : 'closed');
   updatePanel();
-  setTimeout(() => { renderCanvas(false); if (document.documentElement.dataset.theme === 'glass') fit(); }, 450);
+  setTimeout(() => { renderCanvas(false); fit(); }, 450);
 }
 function updatePanel() {
   const waiting = S.pending.filter((p) => p.status === 'pending');
@@ -616,7 +769,7 @@ let toastTimer = null;
 function showToast(e) {
   if (!document.body.classList.contains('panel-closed')) return;
   const t = $('#toast');
-  t.innerHTML = `<b>${esc(e.from || 'AI')}：</b>` + esc(e.title);
+  t.innerHTML = '<b>' + escHtml(e.from || 'AI') + '：</b>' + escHtml(e.title);
   t.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.hidden = true; }, 8000);
@@ -664,12 +817,12 @@ function renderRules() {
   let h = '';
   for (const p of drafts) {
     const a = view?.kind === 'pending' && view.id === p.id ? ' active' : '';
-    h += `<div class="item${a}" data-kind="pending" data-id="${esc(p.id)}"><div class="name">${esc(p.params.cfg?.userData?.name ?? p.params.id)}<span class="badge draft">待确认</span></div><div class="sub">${esc(p.title)}</div></div>`;
+    h += `<div class="item${a}" data-kind="pending" data-id="${escHtml(p.id)}"><div class="name">${escHtml(p.params.cfg?.userData?.name ?? p.params.id)}<span class="badge draft">待确认</span></div><div class="sub">${escHtml(p.title)}</div></div>`;
   }
   for (const r of S.rules) {
     const a = view?.kind === 'rule' && String(view.id) === String(r.id) ? ' active' : '';
     const n = S.graphs[r.id]?.nodes?.length ?? 0;
-    h += `<div class="item${a}" data-kind="rule" data-id="${esc(r.id)}"><div class="name">${esc(r.userData?.name ?? r.id)}<span class="badge ${r.enable ? 'on' : 'off'}">${r.enable ? '启用' : '停用'}</span></div><div class="sub">${n} 个节点 · ${esc(r.id)}</div></div>`;
+    h += `<div class="item${a}" data-kind="rule" data-id="${escHtml(r.id)}"><div class="name">${escHtml(r.userData?.name ?? r.id)}<span class="badge ${r.enable ? 'on' : 'off'}">${r.enable ? '启用' : '停用'}</span></div><div class="sub">${n} 个节点 · ${escHtml(r.id)}</div></div>`;
   }
   $('#rulesPane').innerHTML = h || `<div class="item sub">${S.connected ? '没有规则' : '连接网关后显示规则'}</div>`;
   $('#rulesPane').querySelectorAll('.item[data-id]').forEach((el) => el.onclick = () => openView(el.dataset.kind, el.dataset.id));
@@ -685,8 +838,8 @@ function renderDevices() {
   }
   let h = '';
   for (const [room, list] of Object.entries(byRoom)) {
-    h += `<div class="room">${esc(room)}</div>`;
-    for (const [did, d] of list) h += `<div class="item"><div class="name">${esc(d.name)}${d.online ? '' : '<span class="badge off">离线</span>'}</div><div class="sub">${esc(d.model)} · ${esc(did)}</div></div>`;
+    h += `<div class="room">${escHtml(room)}</div>`;
+    for (const [did, d] of list) h += `<div class="item"><div class="name">${escHtml(d.name)}${d.online ? '' : '<span class="badge off">离线</span>'}</div><div class="sub">${escHtml(d.model)} · ${escHtml(did)}</div></div>`;
   }
   $('#devList').innerHTML = h || '<div class="item sub">无设备</div>';
 }
@@ -709,22 +862,22 @@ function renderPending() {
       if (v) {
         const msgs = [...(v.linkProblems ?? [])];
         if (v.validator?.ok === false) msgs.push(v.validator.error);
-        meta += msgs.length ? `<br><span class="bad">校验未通过：${esc(msgs.join('；'))}</span>`
+        meta += msgs.length ? `<br><span class="bad">校验未通过：${escHtml(msgs.join('；'))}</span>`
           : `<br><span class="ok">${v.validator?.ok ? '已通过网关网页的规则校验' : '连线检查通过（网页校验器不可用）'}</span>`;
       }
     } else {
-      meta += `接口 <span class="mono">${esc(p.method)}</span>`;
+      meta += `接口 <span class="mono">${escHtml(p.method)}</span>`;
     }
-    const status = { pending: '', queued: '排队等待写入', running: '<span class="spin">⟳</span> 正在写入', done: '✅ 已完成', failed: `❌ 失败：${esc(p.error)}`, rejected: '已拒绝' }[p.status];
+    const status = { pending: '', queued: '排队等待写入', running: ic('spin', 'spin') + ' 正在写入', done: ic('ok', 'ok') + ' 已完成', failed: ic('x', 'bad') + ` 失败：${escHtml(p.error)}`, rejected: '已拒绝' }[p.status];
     return `<div class="pending ${p.status}">
-      <div class="t">${esc(p.title)}${p.batchId ? `<span class="tagb">批次 ${esc(p.batchId)}</span>` : ''}${p.approvedBy === 'auto' ? '<span class="tagb">自动批准</span>' : ''}</div>
-      ${p.note ? `<div>${esc(p.note)}</div>` : ''}
+      <div class="t">${escHtml(p.title)}${p.batchId ? `<span class="tagb">批次 ${escHtml(p.batchId)}</span>` : ''}${p.approvedBy === 'auto' ? '<span class="tagb">自动批准</span>' : ''}</div>
+      ${p.note ? `<div>${escHtml(p.note)}</div>` : ''}
       <div class="meta">${meta}</div>
-      <details><summary>参数</summary><pre>${esc(JSON.stringify(p.params, null, 2))}</pre></details>
+      <details><summary>参数</summary><pre>${escHtml(JSON.stringify(p.params, null, 2))}</pre></details>
       ${p.status === 'pending' ? `<div class="actions">
-        ${p.method === 'setGraph' ? `<button data-view="${esc(p.id)}">在画布查看</button>` : ''}
-        <button class="primary" data-approve="${esc(p.id)}">批准写入</button>
-        <button class="danger" data-reject="${esc(p.id)}">拒绝</button></div>` : `<div class="meta">${status}</div>`}
+        ${p.method === 'setGraph' ? `<button data-view="${escHtml(p.id)}">在画布查看</button>` : ''}
+        <button class="primary" data-approve="${escHtml(p.id)}">批准写入</button>
+        <button class="danger" data-reject="${escHtml(p.id)}">拒绝</button></div>` : `<div class="meta">${status}</div>`}
     </div>`;
   }).join('') : '<div class="item sub">暂无</div>');
   $('#approveAll')?.addEventListener('click', async (e) => {
@@ -741,15 +894,15 @@ function renderPending() {
 }
 
 function upsertLog(e) {
-  const icon = { note: '💬', pending: '⏳', system: e.level === 'error' ? '❌' : e.level === 'ok' ? '✅' : 'ℹ️' }[e.kind]
-    ?? (e.status === 'running' ? '<span class="spin">⟳</span>' : e.status === 'error' ? '❌' : '✓');
+  const icon = { note: ic('chat', 'note'), pending: ic('clock', 'warn'), system: e.level === 'error' ? ic('x', 'bad') : e.level === 'ok' ? ic('ok', 'ok') : ic('info') }[e.kind]
+    ?? (e.status === 'running' ? ic('spin', 'spin') : e.status === 'error' ? ic('x', 'bad') : ic('ok', 'ok'));
   const cls = e.kind === 'note' ? 'note' : e.kind === 'pending' ? 'pending-e' : '';
   const html = `<span class="time">${fmtTime(e.time)}</span><span class="ic">${icon}</span><div class="txt">`
-    + (e.kind === 'note' ? `<b>${esc(e.from || 'AI')}：</b>` : '') + esc(e.title)
+    + (e.kind === 'note' ? `<b>${escHtml(e.from || 'AI')}：</b>` : '') + escHtml(e.title)
     + (e.ms != null ? ` <span class="ms">${e.ms} ms</span>` : '')
-    + (e.link ? ` <a href="${esc(e.link)}" target="_blank" rel="noopener">打开</a>` : '')
-    + (e.error ? `<div class="err">${esc(e.error)}</div>` : '')
-    + (e.params && Object.keys(e.params).length ? `<details><summary>参数</summary><pre>${esc(JSON.stringify(e.params, null, 2))}</pre></details>` : '')
+    + (e.link ? ` <a href="${escHtml(e.link)}" target="_blank" rel="noopener">打开</a>` : '')
+    + (e.error ? `<div class="err">${escHtml(e.error)}</div>` : '')
+    + (e.params && Object.keys(e.params).length ? `<details><summary>参数</summary><pre>${escHtml(JSON.stringify(e.params, null, 2))}</pre></details>` : '')
     + '</div>';
   let el = logEls.get(e.id);
   if (!el) {
@@ -855,8 +1008,8 @@ function describe(n) {
 
 function nodeBody(n) {
   const d = describe(n);
-  if (!d.length && Object.keys(n.props ?? {}).length) return `<div class="prop mono">${esc(JSON.stringify(n.props).slice(0, 120))}</div>`;
-  return d.map((x) => `<div class="${x.cls}">${x.cls === 'cond' && x.k !== '条件' && x.k !== '参数' ? esc(x.k) + ' ' : ''}${x.cls === 'cond' ? `<b>${esc(x.v)}</b>` : esc(x.v)}</div>`).join('');
+  if (!d.length && Object.keys(n.props ?? {}).length) return `<div class="prop mono">${escHtml(JSON.stringify(n.props).slice(0, 120))}</div>`;
+  return d.map((x) => `<div class="${x.cls}">${x.cls === 'cond' && x.k !== '条件' && x.k !== '参数' ? escHtml(x.k) + ' ' : ''}${x.cls === 'cond' ? `<b>${escHtml(x.v)}</b>` : escHtml(x.v)}</div>`).join('');
 }
 
 function renderCanvas(maybeFit) {
@@ -892,9 +1045,9 @@ function renderCanvas(maybeFit) {
     el.style.width = Math.max(pos.width ?? 190, 180) + 'px';
     const ins = Object.keys(n.inputs ?? {}), outs = Object.keys(n.outputs ?? {});
     const pl = (k) => PORTS[k] ?? k.replace(/^input(\d+)$/, '事件$1');
-    el.innerHTML = `${st ? `<span class="chg">${CHG[st]}</span>` : ''}<div class="head">${esc(label)}</div><div class="body">${nodeBody(n)}</div>
-      <div class="ports"><div>${ins.map((k) => `<span class="port in${linked.has(`${n.id}.${k}`) ? '' : ' unused'}" data-port="${esc(k)}">${esc(pl(k))}</span>`).join('')}</div>
-      <div>${outs.map((k) => `<span class="port out${n.outputs[k]?.length ? '' : ' unused'}" data-port="${esc(k)}">${esc(pl(k))}</span>`).join('')}</div></div>`;
+    el.innerHTML = (st ? '<span class="chg">' + escHtml(CHG[st]) + '</span>' : '') + `<div class="head">${escHtml(label)}</div><div class="body">${nodeBody(n)}</div>
+      <div class="ports"><div>${ins.map((k) => `<span class="port in${linked.has(`${n.id}.${k}`) ? '' : ' unused'}" data-port="${escHtml(k)}">${escHtml(pl(k))}</span>`).join('')}</div>
+      <div>${outs.map((k) => `<span class="port out${n.outputs[k]?.length ? '' : ' unused'}" data-port="${escHtml(k)}">${escHtml(pl(k))}</span>`).join('')}</div></div>`;
     canvas.appendChild(el);
   }
   drawEdges(all);
@@ -975,20 +1128,20 @@ function renderPassport() {
   };
   const ups = graph.edges.filter((e) => e.to === selected).map((e) => e.from);
   const downs = graph.edges.filter((e) => e.from === selected).map((e) => e.to);
-  const rows = describe(n).map((r) => `<div class="row"><span>${esc(r.k)}</span><span>${esc(r.v)}</span></div>`).join('');
+  const rows = describe(n).map((r) => `<div class="row"><span>${escHtml(r.k)}</span><span>${escHtml(r.v)}</span></div>`).join('');
   const ids = [p.did && `did ${p.did}`, p.siid != null && `siid ${p.siid}`, p.piid != null && `piid ${p.piid}`, p.eiid != null && `eiid ${p.eiid}`, p.aiid != null && `aiid ${p.aiid}`].filter(Boolean).join(' · ');
-  const links = (list) => list.length ? list.map((k) => `<a data-go="${esc(k)}">${esc(name(k))}</a>`).join('') : '<span style="color:var(--muted)">无</span>';
+  const links = (list) => list.length ? list.map((k) => `<a data-go="${escHtml(k)}">${escHtml(name(k))}</a>`).join('') : '<span style="color:var(--muted)">无</span>';
   const box = $('#passport');
   box.style.setProperty('--pc', `var(--${cat === 'trigger' ? 'trigger' : cat === 'cond' ? 'cond' : cat === 'action' ? 'action' : 'flow'})`);
   box.innerHTML = `<button class="close" title="关闭（Esc）">×</button>
-    <div class="k">${CAT_LABEL[cat]} · ${esc(label)}${st ? ` · ${{ 'd-added': '新增', 'd-changed': '修改', 'd-removed': '删除' }[st]}` : ''}</div>
-    <h3>${esc(describe(n).find((r) => r.k === '设备')?.v ?? label)}</h3>
+    <div class="k">${CAT_LABEL[cat]} · ${escHtml(label)}${st ? ` · ${{ 'd-added': '新增', 'd-changed': '修改', 'd-removed': '删除' }[st]}` : ''}</div>
+    <h3>${escHtml(describe(n).find((r) => r.k === '设备')?.v ?? label)}</h3>
     ${rows}
-    ${ids ? `<div class="row"><span>标识</span><span class="mono">${esc(ids)}</span></div>` : ''}
-    <div class="row"><span>节点 ID</span><span class="mono">${esc(n.id)}</span></div>
+    ${ids ? `<div class="row"><span>标识</span><span class="mono">${escHtml(ids)}</span></div>` : ''}
+    <div class="row"><span>节点 ID</span><span class="mono">${escHtml(n.id)}</span></div>
     <div class="row links"><span>上游</span><span>${links(ups)}</span></div>
     <div class="row links"><span>下游</span><span>${links(downs)}</span></div>
-    <details><summary>原始 JSON</summary><pre>${esc(JSON.stringify(n, null, 2))}</pre></details>`;
+    <details><summary>原始 JSON</summary><pre>${escHtml(JSON.stringify(n, null, 2))}</pre></details>`;
   box.hidden = false;
   box.querySelector('.close').onclick = () => { selected = null; applyFocus(); };
   box.querySelectorAll('[data-go]').forEach((a) => a.onclick = () => { selected = a.dataset.go; applyFocus(); });
@@ -1003,7 +1156,7 @@ function stopTrace() {
   $('#canvas').classList.remove('tracing');
   $('#canvas').querySelectorAll('.lit, .flow').forEach((el) => el.classList.remove('lit', 'flow'));
   $('#traceBtn').classList.remove('on');
-  $('#traceBtn').innerHTML = '▶ 播放<kbd>L</kbd>';
+  $('#traceBtn').innerHTML = ic('play') + '播放<kbd>L</kbd>';
   applyFocus();
 }
 function startTrace() {
@@ -1027,7 +1180,7 @@ function startTrace() {
   canvas.classList.remove('focusing');
   canvas.classList.add('tracing');
   $('#traceBtn').classList.add('on');
-  $('#traceBtn').innerHTML = '■ 停止<kbd>L</kbd>';
+  $('#traceBtn').innerHTML = ic('stop') + '停止<kbd>L</kbd>';
   let step = 0;
   const tick = () => {
     if (!tracing) return;
@@ -1055,12 +1208,7 @@ function fit() {
   }
   const vp = $('#viewport').getBoundingClientRect();
   const pad = 40;
-  // 液态玻璃主题下画布铺满全屏，要避开悬浮的头部、侧栏、工具条和记录面板
   const ins = { l: 0, r: 0, t: 0, b: 0 };
-  if (document.documentElement.dataset.theme === 'glass') {
-    ins.l = 284; ins.t = 76; ins.b = 76;
-    ins.r = document.body.classList.contains('panel-closed') ? 12 : 384;
-  }
   const w = vp.width - ins.l - ins.r - pad * 2, h = vp.height - ins.t - ins.b - pad * 2;
   T.k = Math.min(1.2, w / (x2 - x1), h / (y2 - y1));
   T.x = ins.l + pad - x1 * T.k + (w - (x2 - x1) * T.k) / 2;
