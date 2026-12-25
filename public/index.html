@@ -101,9 +101,9 @@
   main { flex: 1; display: grid; grid-template-columns: 260px 1fr 360px; min-height: 0; transition: grid-template-columns var(--t); }
   body.panel-closed main { grid-template-columns: 260px 1fr 0; }
   body.panel-closed .right { visibility: hidden; border: 0; }
-  #panelBtn { position: relative; }
-  #panelBtn .count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--cond); color: #fff; font: 700 11px/18px var(--mono); text-align: center; }
-  :root[data-theme=dark] #panelBtn .count { color: #020617; }
+  #settingsBtn { position: relative; }
+  #settingsBtn .count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--cond); color: #fff; font: 700 11px/18px var(--mono); text-align: center; }
+  :root[data-theme=dark] #settingsBtn .count { color: #020617; }
   #settings { position: fixed; top: 52px; right: 16px; width: 340px; background: var(--mask); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.2); padding: 14px; z-index: 20; }
   #settings h3 { margin: 0 0 10px; font-size: 14px; }
   #settings fieldset { border: 0; margin: 0 0 12px; padding: 0; }
@@ -249,8 +249,7 @@
   </select>
   <button id="themeBtn" title="切换深浅色（T）">🌓 主题<kbd>T</kbd></button>
   <button id="refreshBtn" disabled>刷新</button>
-  <button id="settingsBtn" title="设置">⚙ 设置</button>
-  <button id="panelBtn" title="显示或隐藏待确认与操作记录（R）">📋 记录<kbd>R</kbd><span class="count" hidden></span></button>
+  <button id="settingsBtn" title="设置">⚙ 设置<span class="count" hidden title="待确认数量"></span></button>
 </header>
 <div id="settings" hidden role="dialog" aria-label="设置">
   <h3>设置</h3>
@@ -262,7 +261,8 @@
   </fieldset>
   <fieldset>
     <legend>记录面板</legend>
-    <label><input type="checkbox" id="autoPanel"><span>出现待确认操作时自动展开</span></label>
+    <label><input type="checkbox" id="showPanel"><span>显示待确认与操作记录<small>右侧面板，快捷键 R</small></span></label>
+    <label><input type="checkbox" id="autoPanel"><span>出现待确认操作时自动展开<small>隐藏状态下有新的待确认，会自动显示面板</small></span></label>
   </fieldset>
   <div style="text-align:right"><button id="settingsClose">完成</button></div>
 </div>
@@ -421,13 +421,16 @@ function updatePanel() {
   knownPending = ids;
   const open = panelOpen || !S.connected;
   document.body.classList.toggle('panel-closed', !open);
-  $('#panelBtn').classList.toggle('on', open);
-  const c = $('#panelBtn .count');
-  c.hidden = !waiting.length;
+  // 勾选框反映你的偏好；未连接时面板必须显示（登录框在里面），勾选框暂不可改
+  $('#showPanel').checked = open;
+  $('#showPanel').disabled = !S.connected;
+  $('#showPanel').closest('label').title = S.connected ? '' : '未连接网关时需要显示面板来输入登录码';
+  const c = $('#settingsBtn .count');
+  c.hidden = !waiting.length || open;
   c.textContent = waiting.length;
   if (open) $('#toast').hidden = true;
 }
-$('#panelBtn').onclick = () => setPanel(!panelOpen);
+$('#showPanel').onchange = (e) => setPanel(e.target.checked);
 // 面板收起时，AI 的说明以浮动提示显示，避免错过进度
 let toastTimer = null;
 function showToast(e) {
@@ -916,12 +919,12 @@ $('#fitBtn').onclick = fit;
 
 // 快捷键
 window.addEventListener('keydown', (e) => {
-  if (e.target.matches('input, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target.matches('input[type=text], textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();
   if (k === 't') $('#themeBtn').click();
   else if (k === 's') setPreset(PRESETS[(PRESETS.indexOf(document.documentElement.dataset.preset) + 1) % PRESETS.length]);
   else if (k === 'f') fit();
-  else if (k === 'r') $('#panelBtn').click();
+  else if (k === 'r') setPanel(!panelOpen);
   else if (k === 'l' && !$('#traceBtn').disabled) $('#traceBtn').click();
   else if (e.key === 'Escape') { toggleSettings(false); if (tracing) stopTrace(); selected = null; applyFocus(); }
 });
