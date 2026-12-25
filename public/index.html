@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>米家极客版控制台</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+  // 尽早设置主题，避免闪烁
+  (() => {
+    const t = localStorage.getItem('geek-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.dataset.theme = t;
+    document.documentElement.dataset.preset = localStorage.getItem('geek-preset') || 'classic';
+  })();
+</script>
+<style>
+  /* 设计语言：固定语义色、等宽技术字体、140–200ms 状态过渡 */
+  :root {
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --t: 160ms ease;
+  }
+  :root[data-theme=light] {
+    --canvas: #f6f7f9; --panel: #ffffff; --mask: #ffffff; --line: #e2e8f0; --ink: #0f172a; --muted: #64748b; --dim: #cbd5e1;
+    --dot: #d5dbe3; --hover: #f1f5f9; --active: #e0f2fe;
+    --trigger: #0891b2; --cond: #d97706; --action: #059669; --flow: #7c3aed; --guard: #e11d48;
+    --tint: 0.08; --edge: #94a3b8; --shadow: 0 1px 3px rgba(15,23,42,.08);
+  }
+  :root[data-theme=dark] {
+    --canvas: #020617; --panel: #0b1222; --mask: #0f172a; --line: #1e293b; --ink: #f8fafc; --muted: #94a3b8; --dim: #475569;
+    --dot: #1e293b; --hover: #111a2e; --active: #0c2a3a;
+    --trigger: #22d3ee; --cond: #fbbf24; --action: #34d399; --flow: #a78bfa; --guard: #fb7185;
+    --tint: 0.12; --edge: #475569; --shadow: 0 1px 3px rgba(0,0,0,.5);
+  }
+  /* 画面风格：每种风格在深浅色下的配色 */
+  :root[data-preset="signal-flow"][data-theme="dark"] { --canvas: #030711; --ink: #f5fbff; --muted: #9eb0c7; --dot: #15233a; --trigger: #67e8f9; --cond: #fcd34d; --action: #5eead4; --flow: #c4b5fd; --guard: #fda4af; }
+  :root[data-preset="signal-flow"][data-theme="light"] { --canvas: #f4f9fc; --ink: #102638; --muted: #587287; --dot: #d4e5ee; --trigger: #0789a1; --cond: #b9670b; --action: #087f69; --flow: #7254c7; --guard: #c53a59; }
+  :root[data-preset="blueprint"][data-theme="dark"] { --canvas: #06131f; --ink: #e3f6ff; --muted: #91b8ca; --dot: #17425a; --trigger: #66d9ef; --cond: #ffd166; --action: #69dfbd; --flow: #b4a8ff; --guard: #ff8da1; }
+  :root[data-preset="blueprint"][data-theme="light"] { --canvas: #edf7fa; --ink: #123344; --muted: #4e7486; --dot: #b5d5e1; --trigger: #087f9c; --cond: #a86609; --action: #08755f; --flow: #6757a8; --guard: #b32f50; }
+  :root[data-preset="editorial"][data-theme="dark"] { --canvas: #181611; --ink: #f4eddf; --muted: #b9ae9b; --dot: #39342a; --trigger: #7fc6c7; --cond: #d8ad68; --action: #8fc29e; --flow: #c0a4d0; --guard: #df9085; }
+  :root[data-preset="editorial"][data-theme="light"] { --canvas: #f2eee5; --ink: #242018; --muted: #6f6658; --dot: #d8d0c2; --trigger: #287e84; --cond: #9a671f; --action: #397b53; --flow: #765d86; --guard: #9e463f; }
+  :root[data-preset="sketch"][data-theme="dark"] { --canvas: #162922; --ink: #f4f1e6; --muted: #cdd6cf; --dot: transparent; --trigger: #8ce9f0; --cond: #ffe066; --action: #8ce99a; --flow: #d0bfff; --guard: #ffa8a8; }
+  :root[data-preset="sketch"][data-theme="light"] { --canvas: #ffffff; --ink: #1e1e1e; --muted: #495057; --dot: transparent; --trigger: #0b7285; --cond: #b85d00; --action: #237a36; --flow: #5f3dc4; --guard: #c92a2a; }
+  :root[data-preset="pastel"][data-theme="dark"] { --canvas: #171920; --ink: #f1f3f7; --muted: #bcc3d4; --dot: transparent; --trigger: #5eead4; --cond: #fcd34d; --action: #6ee7b7; --flow: #c4b5fd; --guard: #fda4af; }
+  :root[data-preset="pastel"][data-theme="light"] { --canvas: #f7f8fb; --ink: #1f2328; --muted: #505964; --dot: transparent; --trigger: #007d8c; --cond: #b45309; --action: #15803d; --flow: #6d28d9; --guard: #be123c; }
+  :root[data-preset="playbook"][data-theme="dark"] { --canvas: #13161d; --ink: #f8fafc; --muted: #cbd5e1; --dot: transparent; --trigger: #7dd3fc; --cond: #fde047; --action: #86efac; --flow: #c4b5fd; --guard: #fda4af; }
+  :root[data-preset="playbook"][data-theme="light"] { --canvas: #fcfcfd; --ink: #111827; --muted: #4b5563; --dot: transparent; --trigger: #0369a1; --cond: #b45309; --action: #15803d; --flow: #6d28d9; --guard: #be123c; }
+  :root[data-preset="notebook"][data-theme="dark"] { --canvas: #151c27; --ink: #f2ede2; --muted: #c8c1b4; --dot: rgba(138, 168, 204, 0.12); --trigger: #95d5e0; --cond: #ebd08c; --action: #9fd8b1; --flow: #cbb9eb; --guard: #eba09a; }
+  :root[data-preset="notebook"][data-theme="light"] { --canvas: #faf6ee; --ink: #2b241d; --muted: #584e43; --dot: rgba(120, 148, 170, 0.14); --trigger: #1b6577; --cond: #8c621b; --action: #246b45; --flow: #58428c; --guard: #9c3026; }
+
+  /* 各画面风格的形状与字体 */
+  :root[data-preset] { --radius: 10px; --bw: 1.5px; --title-font: var(--sans); }
+  .node { border-radius: var(--radius); border-width: var(--bw); }
+  .node::before { border-radius: calc(var(--radius) - 1px); }
+  .node .dev, .toolbar .title, #passport h3 { font-family: var(--title-font); }
+  :root[data-preset="signal-flow"] .node { box-shadow: 0 0 14px color-mix(in srgb, var(--c) 35%, transparent); }
+  :root[data-preset="signal-flow"] .edge { stroke-dasharray: 2 5; animation: flow 1.2s linear infinite; }
+  :root[data-preset="blueprint"] { --radius: 2px; --bw: 1px; --title-font: var(--mono); }
+  :root[data-preset="blueprint"] #viewport { background-image: linear-gradient(var(--dot) 1px, transparent 1px), linear-gradient(90deg, var(--dot) 1px, transparent 1px); background-size: 24px 24px; }
+  :root[data-preset="blueprint"] .node { box-shadow: none; }
+  :root[data-preset="blueprint"] .node::before { opacity: 0; }
+  :root[data-preset="editorial"] { --radius: 3px; --bw: 1px; --title-font: Georgia, "Songti SC", STSong, serif; }
+  :root[data-preset="editorial"] .node { box-shadow: none; }
+  :root[data-preset="editorial"] .node .head { letter-spacing: .16em; }
+  :root[data-preset="sketch"] { --radius: 14px; --bw: 2px; --title-font: "Excalifont", "Xiaolai", "Yuanti SC", "Kaiti SC", "Chalkboard SE", cursive; }
+  :root[data-preset="sketch"] .node { border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px; box-shadow: none; font-family: var(--title-font); }
+  :root[data-preset="sketch"] .node::before { border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px; }
+  :root[data-preset="sketch"] .node .cond, :root[data-preset="sketch"] .node .head, :root[data-preset="sketch"] .port { font-family: var(--title-font); }
+  :root[data-preset="pastel"] { --radius: 18px; --bw: 1px; --tint: .18; }
+  :root[data-preset="pastel"] .node { border-color: color-mix(in srgb, var(--c) 45%, transparent); box-shadow: 0 6px 18px color-mix(in srgb, var(--c) 18%, transparent); }
+  :root[data-preset="playbook"] { --radius: 8px; --bw: 2.5px; }
+  :root[data-preset="playbook"] .node { border-color: var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+  :root[data-preset="playbook"] .node .head { color: var(--ink); }
+  :root[data-preset="playbook"] .node::before { opacity: .22; }
+  :root[data-preset="notebook"] { --radius: 4px; --bw: 1.2px; --title-font: "Kaiti SC", STKaiti, Georgia, serif; }
+  :root[data-preset="notebook"] #viewport { background-image: linear-gradient(var(--dot) 1px, transparent 1px), linear-gradient(90deg, var(--dot) 1px, transparent 1px); background-size: 16px 16px; }
+  :root[data-preset="notebook"] .node { box-shadow: none; border-style: solid; }
+  #presetSel { padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--mask); color: var(--ink); font: inherit; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 13px/1.5 var(--sans); color: var(--ink); background: var(--canvas); height: 100vh; display: flex; flex-direction: column; transition: background var(--t), color var(--t); }
+  .mono { font-family: var(--mono); }
+  header { display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 15px; margin: 0; font-weight: 700; letter-spacing: -.01em; }
+  .status { display: flex; align-items: center; gap: 6px; color: var(--muted); font-family: var(--mono); font-size: 12px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--guard); }
+  .dot.on { background: var(--action); box-shadow: 0 0 0 3px color-mix(in srgb, var(--action) 25%, transparent); }
+  .spacer { flex: 1; }
+  input, button { font: inherit; color: inherit; }
+  input[type=text] { padding: 5px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--mask); }
+  input[type=text]:focus-visible, button:focus-visible { outline: 2px solid var(--trigger); outline-offset: 1px; }
+  button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--mask); cursor: pointer; transition: background var(--t), border-color var(--t); }
+  button:hover { background: var(--hover); }
+  button.primary { background: var(--trigger); border-color: var(--trigger); color: #fff; }
+  :root[data-theme=dark] button.primary { color: #020617; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.danger { color: var(--guard); }
+  button.on { border-color: var(--trigger); color: var(--trigger); }
+  button:disabled { opacity: .45; cursor: default; }
+  kbd { font-family: var(--mono); font-size: 10px; padding: 0 4px; border: 1px solid var(--line); border-radius: 3px; color: var(--muted); margin-left: 4px; }
+
+  main { flex: 1; display: grid; grid-template-columns: 260px 1fr 360px; min-height: 0; transition: grid-template-columns var(--t); }
+  body.panel-closed main { grid-template-columns: 260px 1fr 0; }
+  body.panel-closed .right { visibility: hidden; border: 0; }
+  #panelBtn { position: relative; }
+  #panelBtn .count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--cond); color: #fff; font: 700 11px/18px var(--mono); text-align: center; }
+  :root[data-theme=dark] #panelBtn .count { color: #020617; }
+  #toast { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: min(560px, 90%); padding: 10px 14px; border-radius: 12px; background: var(--mask); border: 1px solid var(--line); box-shadow: 0 8px 30px rgba(0,0,0,.18); white-space: pre-wrap; z-index: 6; cursor: pointer; animation: fadein .2s; }
+  #toast b { color: var(--trigger); }
+  aside, section { min-height: 0; display: flex; flex-direction: column; }
+  .left { background: var(--panel); border-right: 1px solid var(--line); }
+  .right { background: var(--panel); border-left: 1px solid var(--line); }
+  .tabs { display: flex; border-bottom: 1px solid var(--line); }
+  .tabs button { flex: 1; border: 0; border-radius: 0; padding: 8px; background: none; color: var(--muted); }
+  .tabs button.active { color: var(--trigger); box-shadow: inset 0 -2px var(--trigger); }
+  .scroll { flex: 1; overflow: auto; }
+  .item { padding: 8px 12px; border-bottom: 1px solid var(--line); cursor: pointer; transition: background var(--t); }
+  .item:hover { background: var(--hover); }
+  .item.active { background: var(--active); box-shadow: inset 3px 0 var(--trigger); }
+  .item .name { font-weight: 500; }
+  .item .sub { color: var(--muted); font-size: 11px; font-family: var(--mono); }
+  .badge { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: 10px; line-height: 18px; margin-left: 6px; font-weight: 600; letter-spacing: .04em; border: 1px solid currentColor; }
+  .badge.on { color: var(--action); }
+  .badge.off { color: var(--muted); }
+  .badge.draft { color: var(--cond); }
+  .search { margin: 8px; width: calc(100% - 16px); }
+  .room { padding: 6px 12px; background: var(--canvas); color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .12em; position: sticky; top: 0; }
+
+  .center { position: relative; }
+  .toolbar { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: var(--panel); border-bottom: 1px solid var(--line); min-height: 43px; }
+  .toolbar .title { font-weight: 700; }
+  .legend { display: flex; gap: 10px; color: var(--muted); font-size: 11px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; border: 1.5px solid currentColor; }
+  #viewport { flex: 1; position: relative; overflow: hidden; cursor: grab; background-color: var(--canvas); background-image: radial-gradient(var(--dot) 1px, transparent 1px); background-size: 20px 20px; }
+  #viewport.dragging { cursor: grabbing; }
+  #canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+
+  /* 节点：按语义着色，与流程图图例一致 */
+  .node { --c: var(--flow); position: absolute; background: var(--mask); border: 1.5px solid var(--c); border-radius: 10px; box-shadow: var(--shadow); font-size: 12px; cursor: pointer;
+    transition: opacity var(--t), box-shadow var(--t), transform var(--t); }
+  .node::before { content: ""; position: absolute; inset: 0; border-radius: 9px; background: var(--c); opacity: var(--tint); pointer-events: none; }
+  .node:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent); }
+  .node .head { position: relative; display: flex; align-items: center; gap: 6px; padding: 6px 10px 2px; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .1em; color: var(--c); }
+  .node .head::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+  .node .body { position: relative; padding: 2px 10px 6px; }
+  .node .dev { font-weight: 600; font-size: 13px; }
+  .node .prop { color: var(--muted); }
+  .node .cond { margin-top: 2px; font-family: var(--mono); font-size: 11px; }
+  .node .ports { position: relative; display: flex; justify-content: space-between; padding: 0 0 6px; }
+  .node .ports > div { display: flex; flex-direction: column; gap: 4px; }
+  .port { position: relative; font-size: 10px; color: var(--muted); padding: 0 10px; white-space: nowrap; font-family: var(--mono); }
+  .port::before { content: ""; position: absolute; top: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--mask); border: 2px solid var(--c); }
+  .port.in::before { left: -6px; }
+  .port.out { text-align: right; }
+  .port.out::before { right: -6px; }
+  .port.unused { opacity: .45; }
+  .cat-trigger { --c: var(--trigger); }
+  .cat-cond { --c: var(--cond); }
+  .cat-action { --c: var(--action); }
+  .cat-flow { --c: var(--flow); }
+  .node.d-added { box-shadow: 0 0 0 3px color-mix(in srgb, var(--action) 45%, transparent); }
+  .node.d-changed { box-shadow: 0 0 0 3px color-mix(in srgb, var(--cond) 55%, transparent); }
+  .node.d-removed { opacity: .45; border-style: dashed; --c: var(--guard); }
+  .node .chg { position: absolute; top: -9px; right: 8px; font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: .1em; padding: 0 6px; border-radius: 999px; background: var(--mask); border: 1px solid currentColor; }
+  .d-added .chg { color: var(--action); } .d-changed .chg { color: var(--cond); } .d-removed .chg { color: var(--guard); }
+
+  /* 聚焦与播放 */
+  #canvas.focusing .node:not(.lit) { opacity: .25; }
+  #canvas.focusing .edge:not(.lit) { opacity: .12; }
+  .node.selected { box-shadow: 0 0 0 3px var(--c); }
+  .edge { transition: opacity var(--t); }
+  .edge.lit { stroke-width: 2.6; }
+  #canvas.tracing .node:not(.lit) { opacity: .3; }
+  #canvas.tracing .edge:not(.lit) { opacity: .15; }
+  .edge.flow { stroke-dasharray: 6 6; animation: flow .6s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset: -12; } }
+  @media (prefers-reduced-motion: reduce) { .edge.flow { animation: none; } * { transition: none !important; } }
+
+  /* 节点详情面板 */
+  #passport { position: absolute; top: 12px; right: 12px; width: 300px; max-height: calc(100% - 24px); overflow: auto; background: var(--mask); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.18); padding: 14px; z-index: 5; }
+  #passport .k { font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .12em; color: var(--pc, var(--muted)); }
+  #passport h3 { margin: 4px 0 2px; font-size: 15px; }
+  #passport .row { display: grid; grid-template-columns: 74px 1fr; gap: 6px; padding: 5px 0; border-top: 1px solid var(--line); font-size: 12px; }
+  #passport .row > span:first-child { color: var(--muted); }
+  #passport .links a { display: block; color: var(--trigger); cursor: pointer; text-decoration: none; }
+  #passport .links a:hover { text-decoration: underline; }
+  #passport .close { position: absolute; top: 8px; right: 8px; border: 0; background: none; font-size: 16px; color: var(--muted); padding: 2px 6px; }
+
+  .right h2 { font-size: 10px; letter-spacing: .12em; margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--line); color: var(--muted); }
+  .login { padding: 12px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--cond) 10%, var(--panel)); }
+  .login p { margin: 0 0 8px; color: var(--muted); }
+  .pending { margin: 10px; padding: 10px; border: 1px solid color-mix(in srgb, var(--cond) 55%, transparent); background: color-mix(in srgb, var(--cond) 8%, var(--panel)); border-radius: 10px; }
+  .pending.done { border-color: color-mix(in srgb, var(--action) 50%, transparent); background: color-mix(in srgb, var(--action) 7%, var(--panel)); }
+  .pending.failed { border-color: color-mix(in srgb, var(--guard) 55%, transparent); background: color-mix(in srgb, var(--guard) 7%, var(--panel)); }
+  .pending.rejected { border-color: var(--line); background: var(--panel); opacity: .7; }
+  .pending .t { font-weight: 600; margin-bottom: 4px; }
+  .pending .meta { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  .pending .ok { color: var(--action); }
+  .pending .bad { color: var(--guard); }
+  .pending .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .log { padding: 0 0 12px; }
+  .entry { display: flex; gap: 8px; padding: 6px 12px; animation: fadein .2s; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(3px); } }
+  .entry .time { color: var(--muted); font-size: 10px; white-space: nowrap; padding-top: 2px; font-family: var(--mono); }
+  .entry .ic { width: 16px; text-align: center; }
+  .entry .txt { flex: 1; word-break: break-word; }
+  .entry .err { color: var(--guard); font-size: 12px; white-space: pre-wrap; }
+  .entry .ms { color: var(--muted); font-size: 10px; font-family: var(--mono); }
+  .entry a { color: var(--trigger); }
+  .entry.note { background: color-mix(in srgb, var(--trigger) 8%, var(--panel)); box-shadow: inset 3px 0 var(--trigger); }
+  .entry.note .txt { white-space: pre-wrap; }
+  .entry.pending-e { background: color-mix(in srgb, var(--cond) 8%, var(--panel)); }
+  .spin { display: inline-block; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+  pre { margin: 4px 0 0; max-height: 220px; overflow: auto; background: var(--canvas); padding: 6px; border-radius: 6px; font: 11px/1.45 var(--mono); }
+</style>
+</head>
+<body>
+<header>
+  <h1>米家极客版控制台</h1>
+  <div class="status"><span class="dot" id="dot"></span><span id="statusText">未连接</span></div>
+  <div class="spacer"></div>
+  <label class="status" for="presetSel">画面风格</label>
+  <select id="presetSel" title="选择画面风格（S 循环切换）">
+    <optgroup label="工程与出版">
+      <option value="classic">经典</option><option value="signal-flow">信号流</option>
+      <option value="blueprint">蓝图</option><option value="editorial">编辑风格</option>
+    </optgroup>
+    <optgroup label="手绘与插画">
+      <option value="sketch">手绘白板</option><option value="pastel">轻绘粉彩</option>
+      <option value="playbook">技术插画</option><option value="notebook">工程手账</option>
+    </optgroup>
+  </select>
+  <button id="themeBtn" title="切换深浅色（T）">🌓 主题<kbd>T</kbd></button>
+  <button id="refreshBtn" disabled>刷新</button>
+  <button id="panelBtn" title="显示或隐藏待确认与操作记录（R）">📋 记录<kbd>R</kbd><span class="count" hidden></span></button>
+</header>
+<main>
+  <aside class="left">
+    <div class="tabs">
+      <button class="active" data-tab="rules">规则</button>
+      <button data-tab="devices">设备</button>
+    </div>
+    <div class="scroll" id="rulesPane"></div>
+    <div class="scroll" id="devicesPane" hidden>
+      <input type="text" class="search" id="devSearch" placeholder="搜索设备名、房间、型号">
+      <div id="devList"></div>
+    </div>
+  </aside>
+
+  <section class="center">
+    <div class="toolbar">
+      <span class="title" id="viewTitle">未选择规则</span>
+      <span id="viewBadge"></span>
+      <div class="legend" id="legend">
+        <span style="color:var(--trigger)"><i></i>触发</span>
+        <span style="color:var(--cond)"><i></i>条件</span>
+        <span style="color:var(--action)"><i></i>动作</span>
+        <span style="color:var(--flow)"><i></i>流程</span>
+      </div>
+      <div class="spacer"></div>
+      <button id="traceBtn" title="按触发顺序播放信号流（L）">▶ 播放<kbd>L</kbd></button>
+      <button id="fitBtn" title="适应窗口（F）">适应<kbd>F</kbd></button>
+      <button id="diagramBtn" class="primary" title="生成可分享的流程图，沿用当前画面风格">生成流程图</button>
+    </div>
+    <div id="viewport">
+      <div id="canvas"><svg id="edges"></svg></div>
+      <div class="empty" id="emptyHint">在左侧选择一条规则，或在对话中告诉 AI 助手你的需求</div>
+      <div id="passport" hidden></div>
+      <div id="toast" hidden title="点击打开操作记录"></div>
+    </div>
+  </section>
+
+  <aside class="right">
+    <div class="login" id="loginBox">
+      <p>在米家 App 中获取极客版登录码后输入：</p>
+      <input type="text" id="passcode" placeholder="登录码" inputmode="numeric" style="width:140px">
+      <button class="primary" id="loginBtn">连接</button>
+    </div>
+    <h2>待确认</h2>
+    <div id="pendingList"></div>
+    <h2>操作记录</h2>
+    <div class="scroll log" id="log"></div>
+  </aside>
+</main>
+
+<script>
+const TYPES = {
+  alarmClock: ['定时', 'trigger'], onLoad: ['本自动化启用时', 'trigger'], deviceInput: ['事件发生或状态更新', 'trigger'],
+  varChange: ['变量值更新', 'trigger'], deviceInputSetVar: ['设备触发赋值', 'trigger'],
+  deviceGet: ['查询当前状态', 'cond'], timeRange: ['时间段', 'cond'], statusLast: ['状态维持了一段时间', 'cond'],
+  logicAnd: ['满足全部条件', 'cond'], logicOr: ['满足任一条件', 'cond'], logicNot: ['状态取反', 'cond'],
+  condition: ['当-如果-就', 'cond'], register: ['自定义状态', 'cond'], varGet: ['查询变量值', 'cond'], deviceGetSetVar: ['查询设备并赋值', 'cond'],
+  deviceOutput: ['执行操作', 'action'], varSetNumber: ['数值运算', 'action'], varSetString: ['文本拼接', 'action'],
+  delay: ['延时', 'flow'], signalOr: ['当任一事件发生', 'flow'], eventSequence: ['事件先后发生', 'flow'], counter: ['达到指定次数时', 'flow'],
+  onlyNTimes: ['最多触发指定次数', 'flow'], loop: ['循环', 'flow'], modeSwitch: ['模式切换', 'flow'], nop: ['文本', 'flow'],
+};
+const CAT_LABEL = { trigger: '触发', cond: '条件', action: '动作', flow: '流程' };
+const OPS = { '=': '等于', '!=': '不等于', '>': '大于', '>=': '大于等于', '<': '小于', '<=': '小于等于', include: '属于', between: '介于' };
+const PORTS = {
+  trigger: '触发', input: '输入', output: '输出', output2: '否则', condition: '条件', met: '满足', unmet: '不满足',
+  start: '开始', stop: '停止', setTrue: '真', setFalse: '假', zero: '清零',
+};
+const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtTime = (t) => new Date(t).toLocaleTimeString('zh-CN', { hour12: false });
+
+let S = { connected: false, devices: {}, rules: [], graphs: {}, pending: [], log: [] };
+let view = null;          // { kind: 'rule'|'pending', id }
+let selected = null;      // 选中的节点 key
+const specs = {};
+const logEls = new Map();
+
+// ---------- 主题 ----------
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem('geek-theme', t);
+  renderCanvas(false);
+}
+const PRESETS = ['classic', 'signal-flow', 'blueprint', 'editorial', 'sketch', 'pastel', 'playbook', 'notebook'];
+function setPreset(v) {
+  if (!PRESETS.includes(v)) v = 'classic';
+  document.documentElement.dataset.preset = v;
+  localStorage.setItem('geek-preset', v);
+  $('#presetSel').value = v;
+  renderCanvas(false);
+}
+$('#presetSel').value = document.documentElement.dataset.preset;
+$('#presetSel').onchange = (e) => setPreset(e.target.value);
+$('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+
+// ---------- 数据 ----------
+async function post(url, body) {
+  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || r.statusText);
+  return d;
+}
+function spec(urn) {
+  if (!urn) return null;
+  if (specs[urn] && !(specs[urn] instanceof Promise)) return specs[urn];
+  if (!specs[urn]) {
+    specs[urn] = fetch('/api/spec?urn=' + encodeURIComponent(urn)).then((r) => r.json())
+      .then((s) => { specs[urn] = s; renderCanvas(false); })
+      .catch(() => { delete specs[urn]; });
+  }
+  return null;
+}
+
+// ---------- 状态与事件 ----------
+const es = new EventSource('/events');
+es.addEventListener('state', (e) => {
+  S = JSON.parse(e.data);
+  if (S.focus && (!view || S.focus.kind !== view.kind || S.focus.id !== view.id)) { view = S.focus; selected = null; }
+  renderAll();
+});
+es.addEventListener('log', (e) => {
+  const entry = JSON.parse(e.data);
+  if (entry.kind === 'note' && !logEls.has(entry.id)) showToast(entry);
+  upsertLog(entry);
+});
+es.onerror = () => { $('#statusText').textContent = '控制台服务已断开'; $('#dot').classList.remove('on'); };
+
+function renderAll() {
+  $('#dot').classList.toggle('on', S.connected);
+  $('#statusText').textContent = S.connected ? '已连接' : '未连接';
+  $('#loginBox').hidden = S.connected;
+  $('#refreshBtn').disabled = !S.connected;
+  renderRules(); renderDevices(); renderPending(); renderCanvas(true); updatePanel();
+  for (const e of S.log) upsertLog(e);
+}
+
+// ---------- 右侧记录面板：默认收起；未连接或出现新的待确认操作时自动展开 ----------
+let panelOpen = localStorage.getItem('geek-panel') === 'open';
+let knownPending = null;      // 已见过的待确认 id，用于识别新出现的
+let lastNoteId = null;
+function setPanel(open, remember = true) {
+  panelOpen = open;
+  if (remember) localStorage.setItem('geek-panel', open ? 'open' : 'closed');
+  updatePanel();
+  setTimeout(() => renderCanvas(false), 200);
+}
+function updatePanel() {
+  const waiting = S.pending.filter((p) => p.status === 'pending');
+  const ids = new Set(waiting.map((p) => p.id));
+  // 首次加载时已有待确认，或之后出现新的待确认，都自动展开（不改变记住的偏好）
+  if (knownPending === null ? waiting.length > 0 : waiting.some((p) => !knownPending.has(p.id))) panelOpen = true;
+  knownPending = ids;
+  const open = panelOpen || !S.connected;
+  document.body.classList.toggle('panel-closed', !open);
+  $('#panelBtn').classList.toggle('on', open);
+  const c = $('#panelBtn .count');
+  c.hidden = !waiting.length;
+  c.textContent = waiting.length;
+  if (open) $('#toast').hidden = true;
+}
+$('#panelBtn').onclick = () => setPanel(!panelOpen);
+// 面板收起时，AI 的说明以浮动提示显示，避免错过进度
+let toastTimer = null;
+function showToast(e) {
+  if (!document.body.classList.contains('panel-closed')) return;
+  const t = $('#toast');
+  t.innerHTML = `<b>${esc(e.from || 'AI')}：</b>` + esc(e.title);
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 8000);
+}
+$('#toast').onclick = () => setPanel(true);
+
+// ---------- 左栏 ----------
+document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('active', x === b));
+  $('#rulesPane').hidden = b.dataset.tab !== 'rules';
+  $('#devicesPane').hidden = b.dataset.tab !== 'devices';
+});
+
+function openView(kind, id) {
+  view = { kind, id }; selected = null; stopTrace();
+  renderRules(); renderCanvas(true);
+}
+
+function renderRules() {
+  const drafts = S.pending.filter((p) => p.method === 'setGraph' && p.status === 'pending');
+  let h = '';
+  for (const p of drafts) {
+    const a = view?.kind === 'pending' && view.id === p.id ? ' active' : '';
+    h += `<div class="item${a}" data-kind="pending" data-id="${esc(p.id)}"><div class="name">${esc(p.params.cfg?.userData?.name ?? p.params.id)}<span class="badge draft">待确认</span></div><div class="sub">${esc(p.title)}</div></div>`;
+  }
+  for (const r of S.rules) {
+    const a = view?.kind === 'rule' && String(view.id) === String(r.id) ? ' active' : '';
+    const n = S.graphs[r.id]?.nodes?.length ?? 0;
+    h += `<div class="item${a}" data-kind="rule" data-id="${esc(r.id)}"><div class="name">${esc(r.userData?.name ?? r.id)}<span class="badge ${r.enable ? 'on' : 'off'}">${r.enable ? '启用' : '停用'}</span></div><div class="sub">${n} 个节点 · ${esc(r.id)}</div></div>`;
+  }
+  $('#rulesPane').innerHTML = h || `<div class="item sub">${S.connected ? '没有规则' : '连接网关后显示规则'}</div>`;
+  $('#rulesPane').querySelectorAll('.item[data-id]').forEach((el) => el.onclick = () => openView(el.dataset.kind, el.dataset.id));
+}
+
+function renderDevices() {
+  const q = $('#devSearch').value.trim().toLowerCase();
+  const byRoom = {};
+  for (const [did, d] of Object.entries(S.devices)) {
+    const text = `${d.name} ${d.roomName} ${d.model} ${did}`.toLowerCase();
+    if (q && !text.includes(q)) continue;
+    (byRoom[d.roomName || '其他'] ??= []).push([did, d]);
+  }
+  let h = '';
+  for (const [room, list] of Object.entries(byRoom)) {
+    h += `<div class="room">${esc(room)}</div>`;
+    for (const [did, d] of list) h += `<div class="item"><div class="name">${esc(d.name)}${d.online ? '' : '<span class="badge off">离线</span>'}</div><div class="sub">${esc(d.model)} · ${esc(did)}</div></div>`;
+  }
+  $('#devList').innerHTML = h || '<div class="item sub">无设备</div>';
+}
+$('#devSearch').oninput = renderDevices;
+
+// ---------- 右栏 ----------
+function renderPending() {
+  const list = S.pending.slice().reverse().slice(0, 8);
+  $('#pendingList').innerHTML = list.length ? list.map((p) => {
+    let meta = '';
+    if (p.method === 'setGraph') {
+      const d = p.diff ?? { added: [], removed: [], changed: [] };
+      meta += `${p.isNew ? '新建规则' : '修改规则'} · ${p.params.nodes.length} 个节点`;
+      if (!p.isNew) meta += ` · 新增 ${d.added.length} / 修改 ${d.changed.length} / 删除 ${d.removed.length}`;
+      const v = p.validation;
+      if (v) {
+        const msgs = [...(v.linkProblems ?? [])];
+        if (v.validator?.ok === false) msgs.push(v.validator.error);
+        meta += msgs.length ? `<br><span class="bad">校验未通过：${esc(msgs.join('；'))}</span>`
+          : `<br><span class="ok">${v.validator?.ok ? '已通过网关网页的规则校验' : '连线检查通过（网页校验器不可用）'}</span>`;
+      }
+    } else {
+      meta += `接口 <span class="mono">${esc(p.method)}</span>`;
+    }
+    const status = { pending: '', running: '<span class="spin">⟳</span> 正在写入', done: '✅ 已完成', failed: `❌ 失败：${esc(p.error)}`, rejected: '已拒绝' }[p.status];
+    return `<div class="pending ${p.status}">
+      <div class="t">${esc(p.title)}</div>
+      ${p.note ? `<div>${esc(p.note)}</div>` : ''}
+      <div class="meta">${meta}</div>
+      <details><summary>参数</summary><pre>${esc(JSON.stringify(p.params, null, 2))}</pre></details>
+      ${p.status === 'pending' ? `<div class="actions">
+        ${p.method === 'setGraph' ? `<button data-view="${esc(p.id)}">在画布查看</button>` : ''}
+        <button class="primary" data-approve="${esc(p.id)}">批准写入</button>
+        <button class="danger" data-reject="${esc(p.id)}">拒绝</button></div>` : `<div class="meta">${status}</div>`}
+    </div>`;
+  }).join('') : '<div class="item sub">暂无</div>';
+  $('#pendingList').querySelectorAll('[data-approve]').forEach((b) => b.onclick = async () => {
+    b.disabled = true;
+    try { await post(`/api/pending/${b.dataset.approve}/approve`); } catch (e) { alert(e.message); }
+  });
+  $('#pendingList').querySelectorAll('[data-reject]').forEach((b) => b.onclick = () => post(`/api/pending/${b.dataset.reject}/reject`).catch((e) => alert(e.message)));
+  $('#pendingList').querySelectorAll('[data-view]').forEach((b) => b.onclick = () => openView('pending', b.dataset.view));
+}
+
+function upsertLog(e) {
+  const icon = { note: '💬', pending: '⏳', system: e.level === 'error' ? '❌' : e.level === 'ok' ? '✅' : 'ℹ️' }[e.kind]
+    ?? (e.status === 'running' ? '<span class="spin">⟳</span>' : e.status === 'error' ? '❌' : '✓');
+  const cls = e.kind === 'note' ? 'note' : e.kind === 'pending' ? 'pending-e' : '';
+  const html = `<span class="time">${fmtTime(e.time)}</span><span class="ic">${icon}</span><div class="txt">`
+    + (e.kind === 'note' ? `<b>${esc(e.from || 'AI')}：</b>` : '') + esc(e.title)
+    + (e.ms != null ? ` <span class="ms">${e.ms} ms</span>` : '')
+    + (e.link ? ` <a href="${esc(e.link)}" target="_blank" rel="noopener">打开</a>` : '')
+    + (e.error ? `<div class="err">${esc(e.error)}</div>` : '')
+    + (e.params && Object.keys(e.params).length ? `<details><summary>参数</summary><pre>${esc(JSON.stringify(e.params, null, 2))}</pre></details>` : '')
+    + '</div>';
+  let el = logEls.get(e.id);
+  if (!el) {
+    el = document.createElement('div');
+    logEls.set(e.id, el);
+    const box = $('#log');
+    const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    box.appendChild(el);
+    if (atBottom) box.scrollTop = box.scrollHeight;
+  }
+  el.className = 'entry ' + cls;
+  el.innerHTML = html;
+}
+
+// ---------- 登录 ----------
+$('#loginBtn').onclick = async () => {
+  const code = $('#passcode').value.trim();
+  $('#loginBtn').disabled = true;
+  try { await post('/api/login', { passcode: code }); $('#passcode').value = ''; }
+  catch (e) { alert(e.message); }
+  finally { $('#loginBtn').disabled = false; }
+};
+$('#passcode').onkeydown = (e) => { if (e.key === 'Enter') $('#loginBtn').click(); };
+$('#refreshBtn').onclick = () => post('/api/refresh').catch((e) => alert(e.message));
+
+// ---------- 生成流程图 ----------
+$('#diagramBtn').onclick = async () => {
+  if (!view) return alert('先在左侧选择一条规则或草稿');
+  const b = $('#diagramBtn');
+  const win = window.open('about:blank', '_blank');  // 先开窗口，避免被弹窗拦截
+  if (win) win.document.write('<p style="font:14px sans-serif;padding:24px">正在生成流程图，大约需要几秒……</p>');
+  b.disabled = true; b.textContent = '生成中…';
+  try {
+    const r = await post('/api/diagram', { ...view, preset: document.documentElement.dataset.preset });
+    if (win) win.location = r.url; else window.open(r.url, '_blank');
+  } catch (e) {
+    if (win) win.close();
+    alert(e.message.slice(0, 800));
+  } finally { b.disabled = false; b.textContent = '生成流程图'; }
+};
+
+// ---------- 画布 ----------
+const T = { x: 40, y: 40, k: 0.8 };
+const applyT = () => { $('#canvas').style.transform = `translate(${T.x}px,${T.y}px) scale(${T.k})`; };
+let lastViewKey = null;
+let graph = { nodes: new Map(), edges: [] };   // 当前画布的节点和连线
+
+function currentView() {
+  if (!view) return null;
+  if (view.kind === 'rule') {
+    const g = S.graphs[view.id];
+    return g ? { title: g.cfg.userData?.name ?? g.id, nodes: g.nodes, cfg: g.cfg, diff: null } : null;
+  }
+  const p = S.pending.find((x) => x.id === view.id);
+  if (!p) return null;
+  const old = S.graphs[p.params.id];
+  const diff = p.isNew ? null : p.diff;
+  const removed = (diff?.removed ?? []).map((id) => old?.nodes.find((n) => n.id === id)).filter(Boolean);
+  return { title: p.params.cfg?.userData?.name ?? p.params.id, nodes: p.params.nodes, cfg: p.params.cfg, diff, removed, pending: p };
+}
+
+function devName(did) { return S.devices[did]?.name ?? did; }
+function fmtVal(v, pinfo) {
+  if (Array.isArray(v)) return v.map((x) => fmtVal(x, pinfo)).join('、');
+  if (pinfo?.values && v in pinfo.values) return pinfo.values[v];
+  if (typeof v === 'boolean') return v ? '开' : '关';
+  const unit = { seconds: ' 秒', minutes: ' 分钟', percentage: '%', lux: ' lux', kelvin: ' K' }[pinfo?.unit] ?? '';
+  return `${v}${unit}`;
+}
+const hm = (t) => `${String(t?.hour ?? 0).padStart(2, '0')}:${String(t?.minute ?? 0).padStart(2, '0')}`;
+const dur = (ms) => ms >= 60000 && ms % 60000 === 0 ? `${ms / 60000} 分钟` : `${ms / 1000} 秒`;
+
+// 返回 [{k: 标签, v: 文本, cls}]，节点卡片和详情面板共用
+function describe(n) {
+  const p = n.props ?? {};
+  const sp = spec(n.cfg?.urn);
+  const out = [];
+  if (p.did) out.push({ k: '设备', v: devName(p.did), cls: 'dev' });
+  if (p.siid != null && p.piid != null) {
+    const pi = sp?.props?.[`${p.siid}.${p.piid}`];
+    out.push({ k: '属性', v: pi?.name ?? `属性 ${p.siid}.${p.piid}`, cls: 'prop' });
+    if ('operator' in p) out.push({ k: '条件', v: `${OPS[p.operator] ?? p.operator} ${fmtVal(p.v1, pi)}${p.v2 != null ? ` ~ ${fmtVal(p.v2, pi)}` : ''}`, cls: 'cond' });
+    else if ('value' in p) out.push({ k: '设为', v: fmtVal(p.value, pi), cls: 'cond' });
+  } else if (p.siid != null && p.aiid != null) {
+    out.push({ k: '动作', v: sp?.actions?.[`${p.siid}.${p.aiid}`]?.name ?? `${p.siid}.${p.aiid}`, cls: 'prop' });
+  } else if (p.siid != null && p.eiid != null) {
+    out.push({ k: '事件', v: sp?.events?.[`${p.siid}.${p.eiid}`]?.name ?? `${p.siid}.${p.eiid}`, cls: 'prop' });
+    for (const a of p.arguments ?? []) {
+      const pi = sp?.props?.[`${p.siid}.${a.piid}`];
+      if ('operator' in a) out.push({ k: '参数', v: `${pi?.name ?? a.piid} ${OPS[a.operator] ?? a.operator} ${fmtVal(a.v1, pi)}`, cls: 'cond' });
+    }
+  }
+  if (n.type === 'timeRange' && p.start) {
+    out.push({ k: '时间', v: `${hm(p.start)} ~ ${hm(p.end)}`, cls: 'cond' });
+    if (p.filter?.day) out.push({ k: '星期', v: p.filter.day.map((d) => WEEK[d]).join('、'), cls: 'prop' });
+    if (p.filter?.inHoliday != null) out.push({ k: '日期', v: p.filter.inHoliday ? '节假日' : '工作日', cls: 'prop' });
+  }
+  if (n.type === 'alarmClock' && p.time) out.push({ k: '时间', v: hm(p.time), cls: 'cond' });
+  if ((n.type === 'delay' || n.type === 'statusLast') && p.timeout != null) out.push({ k: '时长', v: dur(p.timeout), cls: 'cond' });
+  if (n.type === 'nop') out.push({ k: '文本', v: (n.cfg?.contents ?? []).map((c) => c.text ?? c).join(''), cls: '' });
+  return out;
+}
+
+function nodeBody(n) {
+  const d = describe(n);
+  if (!d.length && Object.keys(n.props ?? {}).length) return `<div class="prop mono">${esc(JSON.stringify(n.props).slice(0, 120))}</div>`;
+  return d.map((x) => `<div class="${x.cls}">${x.cls === 'cond' && x.k !== '条件' && x.k !== '参数' ? esc(x.k) + ' ' : ''}${x.cls === 'cond' ? `<b>${esc(x.v)}</b>` : esc(x.v)}</div>`).join('');
+}
+
+function renderCanvas(maybeFit) {
+  const v = currentView();
+  const canvas = $('#canvas');
+  canvas.querySelectorAll('.node').forEach((el) => el.remove());
+  $('#edges').innerHTML = '';
+  $('#emptyHint').hidden = !!v;
+  $('#viewTitle').textContent = v ? v.title : '未选择规则';
+  $('#viewBadge').innerHTML = !v ? '' : v.pending ? '<span class="badge draft">待确认的草稿</span>'
+    : `<span class="badge ${v.cfg.enable ? 'on' : 'off'}">${v.cfg.enable ? '启用' : '停用'}</span>`;
+  $('#diagramBtn').disabled = !v || !v.nodes.length || !S.diagramAvailable;
+  $('#diagramBtn').title = S.diagramAvailable ? '生成可分享的流程图，沿用当前画面风格' : '未配置流程图渲染器，见 README';
+  $('#traceBtn').disabled = !v || !v.nodes.length;
+  graph = { nodes: new Map(), edges: [] };
+  if (!v) { closePassport(); return; }
+
+  const status = (id) => v.diff?.added.includes(id) ? 'd-added' : v.diff?.changed.includes(id) ? 'd-changed' : '';
+  const all = [...v.nodes.map((n) => [n, status(n.id)]), ...(v.removed ?? []).map((n) => [n, 'd-removed'])];
+  const CHG = { 'd-added': '新增', 'd-changed': '修改', 'd-removed': '删除' };
+  const linked = new Set();
+  for (const [n] of all) for (const ts of Object.values(n.outputs ?? {})) for (const t of ts ?? []) { linked.add(`${n.id}>`); linked.add(String(t)); }
+  for (const [n, st] of all) {
+    const [label, cat] = TYPES[n.type] ?? [n.type, 'flow'];
+    const key = n.id + (st === 'd-removed' ? ':removed' : '');
+    graph.nodes.set(key, { n, st, cat, label });
+    const pos = n.cfg?.pos ?? { x: 0, y: 0, width: 190 };
+    const el = document.createElement('div');
+    el.className = `node cat-${cat} ${st}`;
+    el.dataset.id = key;
+    el.style.left = pos.x + 'px';
+    el.style.top = pos.y + 'px';
+    el.style.width = Math.max(pos.width ?? 190, 180) + 'px';
+    const ins = Object.keys(n.inputs ?? {}), outs = Object.keys(n.outputs ?? {});
+    const pl = (k) => PORTS[k] ?? k.replace(/^input(\d+)$/, '事件$1');
+    el.innerHTML = `${st ? `<span class="chg">${CHG[st]}</span>` : ''}<div class="head">${esc(label)}</div><div class="body">${nodeBody(n)}</div>
+      <div class="ports"><div>${ins.map((k) => `<span class="port in${linked.has(`${n.id}.${k}`) ? '' : ' unused'}" data-port="${esc(k)}">${esc(pl(k))}</span>`).join('')}</div>
+      <div>${outs.map((k) => `<span class="port out${n.outputs[k]?.length ? '' : ' unused'}" data-port="${esc(k)}">${esc(pl(k))}</span>`).join('')}</div></div>`;
+    canvas.appendChild(el);
+  }
+  drawEdges(all);
+  if (selected && !graph.nodes.has(selected)) selected = null;
+  applyFocus();
+
+  const key = view.kind + ':' + view.id;
+  if (maybeFit && key !== lastViewKey) { lastViewKey = key; fit(); }
+}
+
+function portPoint(nodeKey, port, side) {
+  const el = $('#canvas').querySelector(`.node[data-id="${CSS.escape(nodeKey)}"] .port.${side}[data-port="${CSS.escape(port)}"]`);
+  if (!el) return null;
+  const node = el.closest('.node');
+  const x = node.offsetLeft + (side === 'out' ? node.offsetWidth : 0);
+  let y = node.offsetTop, e = el;
+  while (e && e !== node) { y += e.offsetTop; e = e.offsetParent; }
+  return { x, y: y + 8 };
+}
+
+function drawEdges(all) {
+  const cs = getComputedStyle(document.documentElement);
+  let paths = '';
+  for (const [n, st] of all) {
+    const removed = st === 'd-removed';
+    const from = n.id + (removed ? ':removed' : '');
+    for (const [out, targets] of Object.entries(n.outputs ?? {})) {
+      for (const t of targets ?? []) {
+        const [tid, tport] = String(t).split('.');
+        const toKey = removed && graph.nodes.has(tid + ':removed') ? tid + ':removed' : tid;
+        const a = portPoint(from, out, 'out');
+        const b = portPoint(toKey, tport, 'in');
+        if (!a || !b) continue;
+        const idx = graph.edges.length;
+        graph.edges.push({ from, to: toKey });
+        const dx = Math.max(40, Math.abs(b.x - a.x) / 2);
+        const isElse = out === 'output2' || out === 'unmet';
+        const color = removed || isElse ? cs.getPropertyValue('--guard') : cs.getPropertyValue('--edge');
+        const dash = removed || isElse ? 'stroke-dasharray="5 4"' : '';
+        paths += `<path class="edge" data-i="${idx}" d="M${a.x},${a.y} C${a.x + dx},${a.y} ${b.x - dx},${b.y} ${b.x},${b.y}" fill="none" stroke="${color.trim()}" stroke-width="2" ${dash}/>`;
+      }
+    }
+  }
+  $('#edges').innerHTML = paths;
+}
+
+// ---------- 聚焦：选中节点后只高亮它的上下游 ----------
+function applyFocus() {
+  const canvas = $('#canvas');
+  canvas.classList.toggle('focusing', !!selected && !tracing);
+  canvas.querySelectorAll('.node').forEach((el) => el.classList.toggle('selected', el.dataset.id === selected));
+  if (!selected || tracing) {
+    if (!tracing) canvas.querySelectorAll('.lit').forEach((el) => el.classList.remove('lit'));
+    if (!selected) closePassport();
+    return;
+  }
+  const lit = new Set([selected]);
+  canvas.querySelectorAll('.edge').forEach((p) => {
+    const e = graph.edges[p.dataset.i];
+    const on = e.from === selected || e.to === selected;
+    p.classList.toggle('lit', on);
+    if (on) { lit.add(e.from); lit.add(e.to); }
+  });
+  canvas.querySelectorAll('.node').forEach((el) => el.classList.toggle('lit', lit.has(el.dataset.id)));
+  renderPassport();
+}
+
+function renderPassport() {
+  const g = graph.nodes.get(selected);
+  if (!g) return closePassport();
+  const { n, st, cat, label } = g;
+  const p = n.props ?? {};
+  const name = (k) => {
+    const x = graph.nodes.get(k);
+    if (!x) return k;
+    const d = describe(x.n).find((r) => r.k === '设备');
+    return `${x.label}${d ? ' · ' + d.v : ''}`;
+  };
+  const ups = graph.edges.filter((e) => e.to === selected).map((e) => e.from);
+  const downs = graph.edges.filter((e) => e.from === selected).map((e) => e.to);
+  const rows = describe(n).map((r) => `<div class="row"><span>${esc(r.k)}</span><span>${esc(r.v)}</span></div>`).join('');
+  const ids = [p.did && `did ${p.did}`, p.siid != null && `siid ${p.siid}`, p.piid != null && `piid ${p.piid}`, p.eiid != null && `eiid ${p.eiid}`, p.aiid != null && `aiid ${p.aiid}`].filter(Boolean).join(' · ');
+  const links = (list) => list.length ? list.map((k) => `<a data-go="${esc(k)}">${esc(name(k))}</a>`).join('') : '<span style="color:var(--muted)">无</span>';
+  const box = $('#passport');
+  box.style.setProperty('--pc', `var(--${cat === 'trigger' ? 'trigger' : cat === 'cond' ? 'cond' : cat === 'action' ? 'action' : 'flow'})`);
+  box.innerHTML = `<button class="close" title="关闭（Esc）">×</button>
+    <div class="k">${CAT_LABEL[cat]} · ${esc(label)}${st ? ` · ${{ 'd-added': '新增', 'd-changed': '修改', 'd-removed': '删除' }[st]}` : ''}</div>
+    <h3>${esc(describe(n).find((r) => r.k === '设备')?.v ?? label)}</h3>
+    ${rows}
+    ${ids ? `<div class="row"><span>标识</span><span class="mono">${esc(ids)}</span></div>` : ''}
+    <div class="row"><span>节点 ID</span><span class="mono">${esc(n.id)}</span></div>
+    <div class="row links"><span>上游</span><span>${links(ups)}</span></div>
+    <div class="row links"><span>下游</span><span>${links(downs)}</span></div>
+    <details><summary>原始 JSON</summary><pre>${esc(JSON.stringify(n, null, 2))}</pre></details>`;
+  box.hidden = false;
+  box.querySelector('.close').onclick = () => { selected = null; applyFocus(); };
+  box.querySelectorAll('[data-go]').forEach((a) => a.onclick = () => { selected = a.dataset.go; applyFocus(); });
+}
+function closePassport() { $('#passport').hidden = true; }
+
+// ---------- 播放：按触发顺序逐层点亮，播完一遍即停 ----------
+let tracing = false, traceTimer = null;
+function stopTrace() {
+  tracing = false;
+  clearTimeout(traceTimer);
+  $('#canvas').classList.remove('tracing');
+  $('#canvas').querySelectorAll('.lit, .flow').forEach((el) => el.classList.remove('lit', 'flow'));
+  $('#traceBtn').classList.remove('on');
+  $('#traceBtn').innerHTML = '▶ 播放<kbd>L</kbd>';
+  applyFocus();
+}
+function startTrace() {
+  if (!graph.nodes.size) return;
+  const keys = [...graph.nodes.keys()].filter((k) => graph.nodes.get(k).st !== 'd-removed');
+  const indeg = new Map(keys.map((k) => [k, 0]));
+  for (const e of graph.edges) if (indeg.has(e.to)) indeg.set(e.to, indeg.get(e.to) + 1);
+  let roots = keys.filter((k) => graph.nodes.get(k).cat === 'trigger');
+  if (!roots.length) roots = keys.filter((k) => indeg.get(k) === 0);
+  // 广度优先分层
+  const level = new Map(roots.map((k) => [k, 0]));
+  const queue = [...roots];
+  while (queue.length) {
+    const k = queue.shift();
+    for (const e of graph.edges) if (e.from === k && !level.has(e.to) && indeg.has(e.to)) { level.set(e.to, level.get(k) + 1); queue.push(e.to); }
+  }
+  const maxL = Math.max(0, ...level.values());
+  tracing = true;
+  selected = null; closePassport();
+  const canvas = $('#canvas');
+  canvas.classList.remove('focusing');
+  canvas.classList.add('tracing');
+  $('#traceBtn').classList.add('on');
+  $('#traceBtn').innerHTML = '■ 停止<kbd>L</kbd>';
+  let step = 0;
+  const tick = () => {
+    if (!tracing) return;
+    canvas.querySelectorAll('.node').forEach((el) => { if ((level.get(el.dataset.id) ?? Infinity) <= step) el.classList.add('lit'); });
+    canvas.querySelectorAll('.edge').forEach((p) => {
+      const e = graph.edges[p.dataset.i];
+      const l = level.get(e.from);
+      p.classList.toggle('flow', l === step);
+      if (l != null && l < step) p.classList.add('lit');
+    });
+    if (step++ <= maxL) traceTimer = setTimeout(tick, 750);
+    else traceTimer = setTimeout(stopTrace, 1200);
+  };
+  tick();
+}
+$('#traceBtn').onclick = () => (tracing ? stopTrace() : startTrace());
+
+function fit() {
+  const nodes = [...$('#canvas').querySelectorAll('.node')];
+  if (!nodes.length) return;
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  for (const n of nodes) {
+    x1 = Math.min(x1, n.offsetLeft); y1 = Math.min(y1, n.offsetTop);
+    x2 = Math.max(x2, n.offsetLeft + n.offsetWidth); y2 = Math.max(y2, n.offsetTop + n.offsetHeight);
+  }
+  const vp = $('#viewport').getBoundingClientRect();
+  const pad = 40;
+  T.k = Math.min(1.2, (vp.width - pad * 2) / (x2 - x1), (vp.height - pad * 2) / (y2 - y1));
+  T.x = pad - x1 * T.k + ((vp.width - pad * 2) - (x2 - x1) * T.k) / 2;
+  T.y = pad - y1 * T.k + ((vp.height - pad * 2) - (y2 - y1) * T.k) / 2;
+  applyT();
+}
+$('#fitBtn').onclick = fit;
+
+// 拖动画布、点击节点、滚轮缩放
+(() => {
+  const vp = $('#viewport');
+  let drag = null;
+  vp.addEventListener('mousedown', (e) => {
+    if (e.target.closest('#passport')) return;
+    drag = { x: e.clientX - T.x, y: e.clientY - T.y, sx: e.clientX, sy: e.clientY, node: e.target.closest('.node')?.dataset.id };
+    vp.classList.add('dragging');
+  });
+  window.addEventListener('mousemove', (e) => { if (drag) { T.x = e.clientX - drag.x; T.y = e.clientY - drag.y; applyT(); } });
+  window.addEventListener('mouseup', (e) => {
+    if (!drag) return;
+    const moved = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 4;
+    if (!moved) {
+      if (tracing) stopTrace();
+      selected = drag.node && drag.node !== selected ? drag.node : null;
+      applyFocus();
+    }
+    drag = null; vp.classList.remove('dragging');
+  });
+  vp.addEventListener('wheel', (e) => {
+    if (e.target.closest('#passport')) return;
+    e.preventDefault();
+    const r = vp.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    const k = Math.min(2.5, Math.max(0.2, T.k * Math.exp(-e.deltaY * 0.0015)));
+    T.x = mx - (mx - T.x) * (k / T.k); T.y = my - (my - T.y) * (k / T.k); T.k = k;
+    applyT();
+  }, { passive: false });
+  window.addEventListener('resize', () => renderCanvas(false));
+})();
+
+// 快捷键
+window.addEventListener('keydown', (e) => {
+  if (e.target.matches('input, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 't') $('#themeBtn').click();
+  else if (k === 's') setPreset(PRESETS[(PRESETS.indexOf(document.documentElement.dataset.preset) + 1) % PRESETS.length]);
+  else if (k === 'f') fit();
+  else if (k === 'r') $('#panelBtn').click();
+  else if (k === 'l' && !$('#traceBtn').disabled) $('#traceBtn').click();
+  else if (e.key === 'Escape') { if (tracing) stopTrace(); selected = null; applyFocus(); }
+});
+applyT();
+</script>
+</body>
+</html>

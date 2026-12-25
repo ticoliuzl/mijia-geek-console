@@ -1,0 +1,13 @@
+node_modules/
+
+# 本机配置与个人数据，不要提交
+config.local.json
+devices.json
+rules/
+diagrams/
+
+
+*.har
+*.jsonl
+
+.DS_Store

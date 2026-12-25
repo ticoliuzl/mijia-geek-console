@@ -1,0 +1,20 @@
+{
+  "name": "mijia-geek-console",
+  "version": "0.1.0",
+  "description": "米家中枢网关极客版自动化的本地可视化控制台，可由 AI 助手通过命令行或 HTTP 接口操作，写入需用户批准",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "geekctl": "./bin/geekctl.mjs"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check server.mjs && node --check gateway.mjs && node --check diagram.mjs && node --check bin/geekctl.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "playwright": "^1.66.1"
+  }
+}
