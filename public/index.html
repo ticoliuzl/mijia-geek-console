@@ -7,8 +7,10 @@
 <script>
   // 尽早设置主题，避免闪烁
   (() => {
-    const t = localStorage.getItem('geek-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    let t = localStorage.getItem('geek-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    if (!['light', 'dark', 'glass'].includes(t)) t = 'light';
     document.documentElement.dataset.theme = t;
+    document.documentElement.dataset.tone = t === 'dark' ? 'dark' : 'light';
     document.documentElement.dataset.preset = localStorage.getItem('geek-preset') || 'classic';
   })();
 </script>
@@ -19,33 +21,33 @@
     --sans: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
     --t: 160ms ease;
   }
-  :root[data-theme=light] {
+  :root[data-tone=light] {
     --canvas: #f6f7f9; --panel: #ffffff; --mask: #ffffff; --line: #e2e8f0; --ink: #0f172a; --muted: #64748b; --dim: #cbd5e1;
     --dot: #d5dbe3; --hover: #f1f5f9; --active: #e0f2fe;
     --trigger: #0891b2; --cond: #d97706; --action: #059669; --flow: #7c3aed; --guard: #e11d48;
     --tint: 0.08; --edge: #94a3b8; --shadow: 0 1px 3px rgba(15,23,42,.08);
   }
-  :root[data-theme=dark] {
+  :root[data-tone=dark] {
     --canvas: #020617; --panel: #0b1222; --mask: #0f172a; --line: #1e293b; --ink: #f8fafc; --muted: #94a3b8; --dim: #475569;
     --dot: #1e293b; --hover: #111a2e; --active: #0c2a3a;
     --trigger: #22d3ee; --cond: #fbbf24; --action: #34d399; --flow: #a78bfa; --guard: #fb7185;
     --tint: 0.12; --edge: #475569; --shadow: 0 1px 3px rgba(0,0,0,.5);
   }
   /* 画面风格：每种风格在深浅色下的配色 */
-  :root[data-preset="signal-flow"][data-theme="dark"] { --canvas: #030711; --ink: #f5fbff; --muted: #9eb0c7; --dot: #15233a; --trigger: #67e8f9; --cond: #fcd34d; --action: #5eead4; --flow: #c4b5fd; --guard: #fda4af; }
-  :root[data-preset="signal-flow"][data-theme="light"] { --canvas: #f4f9fc; --ink: #102638; --muted: #587287; --dot: #d4e5ee; --trigger: #0789a1; --cond: #b9670b; --action: #087f69; --flow: #7254c7; --guard: #c53a59; }
-  :root[data-preset="blueprint"][data-theme="dark"] { --canvas: #06131f; --ink: #e3f6ff; --muted: #91b8ca; --dot: #17425a; --trigger: #66d9ef; --cond: #ffd166; --action: #69dfbd; --flow: #b4a8ff; --guard: #ff8da1; }
-  :root[data-preset="blueprint"][data-theme="light"] { --canvas: #edf7fa; --ink: #123344; --muted: #4e7486; --dot: #b5d5e1; --trigger: #087f9c; --cond: #a86609; --action: #08755f; --flow: #6757a8; --guard: #b32f50; }
-  :root[data-preset="editorial"][data-theme="dark"] { --canvas: #181611; --ink: #f4eddf; --muted: #b9ae9b; --dot: #39342a; --trigger: #7fc6c7; --cond: #d8ad68; --action: #8fc29e; --flow: #c0a4d0; --guard: #df9085; }
-  :root[data-preset="editorial"][data-theme="light"] { --canvas: #f2eee5; --ink: #242018; --muted: #6f6658; --dot: #d8d0c2; --trigger: #287e84; --cond: #9a671f; --action: #397b53; --flow: #765d86; --guard: #9e463f; }
-  :root[data-preset="sketch"][data-theme="dark"] { --canvas: #162922; --ink: #f4f1e6; --muted: #cdd6cf; --dot: transparent; --trigger: #8ce9f0; --cond: #ffe066; --action: #8ce99a; --flow: #d0bfff; --guard: #ffa8a8; }
-  :root[data-preset="sketch"][data-theme="light"] { --canvas: #ffffff; --ink: #1e1e1e; --muted: #495057; --dot: transparent; --trigger: #0b7285; --cond: #b85d00; --action: #237a36; --flow: #5f3dc4; --guard: #c92a2a; }
-  :root[data-preset="pastel"][data-theme="dark"] { --canvas: #171920; --ink: #f1f3f7; --muted: #bcc3d4; --dot: transparent; --trigger: #5eead4; --cond: #fcd34d; --action: #6ee7b7; --flow: #c4b5fd; --guard: #fda4af; }
-  :root[data-preset="pastel"][data-theme="light"] { --canvas: #f7f8fb; --ink: #1f2328; --muted: #505964; --dot: transparent; --trigger: #007d8c; --cond: #b45309; --action: #15803d; --flow: #6d28d9; --guard: #be123c; }
-  :root[data-preset="playbook"][data-theme="dark"] { --canvas: #13161d; --ink: #f8fafc; --muted: #cbd5e1; --dot: transparent; --trigger: #7dd3fc; --cond: #fde047; --action: #86efac; --flow: #c4b5fd; --guard: #fda4af; }
-  :root[data-preset="playbook"][data-theme="light"] { --canvas: #fcfcfd; --ink: #111827; --muted: #4b5563; --dot: transparent; --trigger: #0369a1; --cond: #b45309; --action: #15803d; --flow: #6d28d9; --guard: #be123c; }
-  :root[data-preset="notebook"][data-theme="dark"] { --canvas: #151c27; --ink: #f2ede2; --muted: #c8c1b4; --dot: rgba(138, 168, 204, 0.12); --trigger: #95d5e0; --cond: #ebd08c; --action: #9fd8b1; --flow: #cbb9eb; --guard: #eba09a; }
-  :root[data-preset="notebook"][data-theme="light"] { --canvas: #faf6ee; --ink: #2b241d; --muted: #584e43; --dot: rgba(120, 148, 170, 0.14); --trigger: #1b6577; --cond: #8c621b; --action: #246b45; --flow: #58428c; --guard: #9c3026; }
+  :root[data-preset="signal-flow"][data-tone="dark"] { --canvas: #030711; --ink: #f5fbff; --muted: #9eb0c7; --dot: #15233a; --trigger: #67e8f9; --cond: #fcd34d; --action: #5eead4; --flow: #c4b5fd; --guard: #fda4af; }
+  :root[data-preset="signal-flow"][data-tone="light"] { --canvas: #f4f9fc; --ink: #102638; --muted: #587287; --dot: #d4e5ee; --trigger: #0789a1; --cond: #b9670b; --action: #087f69; --flow: #7254c7; --guard: #c53a59; }
+  :root[data-preset="blueprint"][data-tone="dark"] { --canvas: #06131f; --ink: #e3f6ff; --muted: #91b8ca; --dot: #17425a; --trigger: #66d9ef; --cond: #ffd166; --action: #69dfbd; --flow: #b4a8ff; --guard: #ff8da1; }
+  :root[data-preset="blueprint"][data-tone="light"] { --canvas: #edf7fa; --ink: #123344; --muted: #4e7486; --dot: #b5d5e1; --trigger: #087f9c; --cond: #a86609; --action: #08755f; --flow: #6757a8; --guard: #b32f50; }
+  :root[data-preset="editorial"][data-tone="dark"] { --canvas: #181611; --ink: #f4eddf; --muted: #b9ae9b; --dot: #39342a; --trigger: #7fc6c7; --cond: #d8ad68; --action: #8fc29e; --flow: #c0a4d0; --guard: #df9085; }
+  :root[data-preset="editorial"][data-tone="light"] { --canvas: #f2eee5; --ink: #242018; --muted: #6f6658; --dot: #d8d0c2; --trigger: #287e84; --cond: #9a671f; --action: #397b53; --flow: #765d86; --guard: #9e463f; }
+  :root[data-preset="sketch"][data-tone="dark"] { --canvas: #162922; --ink: #f4f1e6; --muted: #cdd6cf; --dot: transparent; --trigger: #8ce9f0; --cond: #ffe066; --action: #8ce99a; --flow: #d0bfff; --guard: #ffa8a8; }
+  :root[data-preset="sketch"][data-tone="light"] { --canvas: #ffffff; --ink: #1e1e1e; --muted: #495057; --dot: transparent; --trigger: #0b7285; --cond: #b85d00; --action: #237a36; --flow: #5f3dc4; --guard: #c92a2a; }
+  :root[data-preset="pastel"][data-tone="dark"] { --canvas: #171920; --ink: #f1f3f7; --muted: #bcc3d4; --dot: transparent; --trigger: #5eead4; --cond: #fcd34d; --action: #6ee7b7; --flow: #c4b5fd; --guard: #fda4af; }
+  :root[data-preset="pastel"][data-tone="light"] { --canvas: #f7f8fb; --ink: #1f2328; --muted: #505964; --dot: transparent; --trigger: #007d8c; --cond: #b45309; --action: #15803d; --flow: #6d28d9; --guard: #be123c; }
+  :root[data-preset="playbook"][data-tone="dark"] { --canvas: #13161d; --ink: #f8fafc; --muted: #cbd5e1; --dot: transparent; --trigger: #7dd3fc; --cond: #fde047; --action: #86efac; --flow: #c4b5fd; --guard: #fda4af; }
+  :root[data-preset="playbook"][data-tone="light"] { --canvas: #fcfcfd; --ink: #111827; --muted: #4b5563; --dot: transparent; --trigger: #0369a1; --cond: #b45309; --action: #15803d; --flow: #6d28d9; --guard: #be123c; }
+  :root[data-preset="notebook"][data-tone="dark"] { --canvas: #151c27; --ink: #f2ede2; --muted: #c8c1b4; --dot: rgba(138, 168, 204, 0.12); --trigger: #95d5e0; --cond: #ebd08c; --action: #9fd8b1; --flow: #cbb9eb; --guard: #eba09a; }
+  :root[data-preset="notebook"][data-tone="light"] { --canvas: #faf6ee; --ink: #2b241d; --muted: #584e43; --dot: rgba(120, 148, 170, 0.14); --trigger: #1b6577; --cond: #8c621b; --action: #246b45; --flow: #58428c; --guard: #9c3026; }
 
   /* 各画面风格的形状与字体 */
   :root[data-preset] { --radius: 10px; --bw: 1.5px; --title-font: var(--sans); }
@@ -74,7 +76,6 @@
   :root[data-preset="notebook"] { --radius: 4px; --bw: 1.2px; --title-font: "Kaiti SC", STKaiti, Georgia, serif; }
   :root[data-preset="notebook"] #viewport { background-image: linear-gradient(var(--dot) 1px, transparent 1px), linear-gradient(90deg, var(--dot) 1px, transparent 1px); background-size: 16px 16px; }
   :root[data-preset="notebook"] .node { box-shadow: none; border-style: solid; }
-  #presetSel { padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--mask); color: var(--ink); font: inherit; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; font: 13px/1.5 var(--sans); color: var(--ink); background: var(--canvas); height: 100vh; display: flex; flex-direction: column; transition: background var(--t), color var(--t); }
@@ -91,7 +92,7 @@
   button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--mask); cursor: pointer; transition: background var(--t), border-color var(--t); }
   button:hover { background: var(--hover); }
   button.primary { background: var(--trigger); border-color: var(--trigger); color: #fff; }
-  :root[data-theme=dark] button.primary { color: #020617; }
+  :root[data-tone=dark] button.primary { color: #020617; }
   button.primary:hover { filter: brightness(1.08); }
   button.danger { color: var(--guard); }
   button.on { border-color: var(--trigger); color: var(--trigger); }
@@ -103,9 +104,7 @@
   body.panel-closed .right { visibility: hidden; border: 0; }
   #settingsBtn { position: relative; }
   #settingsBtn .count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--cond); color: #fff; font: 700 11px/18px var(--mono); text-align: center; }
-  :root[data-theme=dark] #settingsBtn .count { color: #020617; }
-  #settings { position: fixed; top: 52px; right: 16px; width: 340px; background: var(--mask); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.2); padding: 14px; z-index: 20; }
-  #settings h3 { margin: 0 0 10px; font-size: 14px; }
+  :root[data-tone=dark] #settingsBtn .count { color: #020617; }
   #settings fieldset { border: 0; margin: 0 0 12px; padding: 0; }
   #settings legend { font-size: 10px; font-weight: 700; letter-spacing: .12em; color: var(--muted); margin-bottom: 6px; }
   #settings label { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
@@ -228,30 +227,133 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
   pre { margin: 4px 0 0; max-height: 220px; overflow: auto; background: var(--canvas); padding: 6px; border-radius: 6px; font: 11px/1.45 var(--mono); }
+
+  /* ===== 液态玻璃控件：所有主题通用 ===== */
+  .lg-btn { --mx: 50%; --my: 0%; position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--mask) 92%, white 8%), color-mix(in srgb, var(--mask) 80%, transparent));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.06), 0 6px 16px -8px rgba(0,0,0,.25);
+    backdrop-filter: blur(10px) saturate(1.6); -webkit-backdrop-filter: blur(10px) saturate(1.6);
+    transition: transform 360ms cubic-bezier(.34,1.56,.64,1), box-shadow 200ms ease, background 200ms ease; overflow: hidden; }
+  .lg-btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+    background: radial-gradient(120px 60px at var(--mx) var(--my), rgba(255,255,255,.55), transparent 70%); opacity: 0; transition: opacity 200ms; }
+  .lg-btn:hover { transform: translateY(-1px) scale(1.035); background: linear-gradient(180deg, color-mix(in srgb, var(--mask) 85%, white 15%), color-mix(in srgb, var(--mask) 75%, transparent)); }
+  .lg-btn:hover::after { opacity: 1; }
+  .lg-btn:active { transform: scale(.97); transition-duration: 120ms; }
+  .lg-btn.primary { color: #fff; border-color: transparent; background: linear-gradient(180deg, color-mix(in srgb, var(--trigger) 80%, white 20%), var(--trigger)); }
+  :root[data-tone=dark] .lg-btn { box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 -1px 0 rgba(0,0,0,.3), 0 6px 16px -8px rgba(0,0,0,.6); }
+  :root[data-tone=dark] .lg-btn.primary { color: #020617; }
+  .lg-btn:disabled { transform: none; }
+  #appearBtn .sw { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12);
+    background: conic-gradient(var(--trigger) 0 25%, var(--cond) 0 50%, var(--action) 0 75%, var(--flow) 0); }
+
+  .pop { position: fixed; z-index: 30; border-radius: 18px; padding: 16px; color: var(--ink);
+    background: color-mix(in srgb, var(--mask) 82%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+    backdrop-filter: blur(24px) saturate(1.8); -webkit-backdrop-filter: blur(24px) saturate(1.8);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 24px 60px -20px rgba(0,0,0,.35); animation: pop 260ms cubic-bezier(.34,1.56,.64,1); }
+  @keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(.96); } }
+  .pop h3 { margin: 0 0 10px; font-size: 14px; }
+  #settings { top: 56px; right: 16px; width: 360px; }
+  #appearance { top: 56px; right: 110px; width: 420px; }
+  #appearance .sec { display: flex; align-items: center; gap: 6px; margin: 12px 0 8px; font-size: 10px; font-weight: 700; letter-spacing: .12em; color: var(--muted); }
+  #appearance .sec span { font-weight: 400; letter-spacing: 0; margin-left: auto; }
+  .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .theme-card.lg-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px; border-radius: 14px; text-align: left; background: transparent; }
+  .theme-card small { color: var(--muted); font-size: 11px; }
+  .theme-card[aria-pressed=true] { border-color: var(--trigger); box-shadow: 0 0 0 2px color-mix(in srgb, var(--trigger) 35%, transparent); }
+  .pv { position: relative; width: 100%; height: 64px; border-radius: 10px; overflow: hidden; margin-bottom: 4px; }
+  .pv i, .pv b, .pv em { position: absolute; border-radius: 4px; }
+  .pv-light { background: #f6f7f9; } .pv-light i { inset: 0 0 auto 0; height: 10px; background: #fff; border-radius: 0; box-shadow: 0 1px 0 #e2e8f0; }
+  .pv-light b { left: 0; top: 10px; bottom: 0; width: 22%; background: #fff; border-radius: 0; box-shadow: 1px 0 0 #e2e8f0; } .pv-light em { left: 38%; top: 28px; width: 30%; height: 18px; border: 1.5px solid #0891b2; background: #fff; }
+  .pv-dark { background: #020617; } .pv-dark i { inset: 0 0 auto 0; height: 10px; background: #0b1222; border-radius: 0; }
+  .pv-dark b { left: 0; top: 10px; bottom: 0; width: 22%; background: #0b1222; border-radius: 0; } .pv-dark em { left: 38%; top: 28px; width: 30%; height: 18px; border: 1.5px solid #22d3ee; background: #0f172a; }
+  .pv-glass { background: radial-gradient(circle at 20% 30%, #7dd3fc, transparent 55%), radial-gradient(circle at 80% 70%, #f0abfc, transparent 55%), linear-gradient(135deg, #a5b4fc, #fbcfe8); }
+  .pv-glass i { left: 6%; right: 6%; top: 5px; height: 8px; border-radius: 6px; background: rgba(255,255,255,.55); }
+  .pv-glass b { left: 6%; top: 17px; bottom: 6px; width: 20%; border-radius: 6px; background: rgba(255,255,255,.5); } .pv-glass em { left: 40%; top: 30px; width: 30%; height: 16px; border-radius: 6px; background: rgba(255,255,255,.65); }
+  .styles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .style-chip.lg-btn { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 12px; background: transparent; text-align: left; }
+  .style-chip[aria-pressed=true] { border-color: var(--trigger); background: color-mix(in srgb, var(--trigger) 10%, transparent); }
+  .style-chip .dots { display: inline-flex; gap: 2px; } .style-chip .dots i { width: 8px; height: 8px; border-radius: 50%; }
+  .style-chip small { color: var(--muted); font-size: 11px; margin-left: auto; }
+
+  #dialog { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(15,23,42,.22); }
+  #dialog .dlg { position: relative; width: min(420px, 90vw); }
+  #dialog p { margin: 0 0 16px; color: var(--muted); line-height: 1.6; white-space: pre-wrap; }
+  .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .lg-btn.danger-fill { color: #fff; border-color: transparent; background: linear-gradient(180deg, color-mix(in srgb, var(--cond) 75%, white 25%), var(--cond)); }
+
+  /* ===== 液态玻璃主题：画布铺满，所有面板悬浮 ===== */
+  :root[data-theme=glass] {
+    --panel: rgba(255,255,255,.42); --mask: rgba(255,255,255,.6); --line: rgba(255,255,255,.55); --hover: rgba(255,255,255,.4); --active: rgba(255,255,255,.55);
+    --canvas: transparent; --dot: rgba(255,255,255,.35); --edge: rgba(30,41,59,.45); --shadow: 0 8px 24px -10px rgba(30,41,59,.35);
+    --wall: radial-gradient(60vw 60vh at 12% 18%, #7dd3fc 0, transparent 60%), radial-gradient(50vw 55vh at 88% 22%, #c4b5fd 0, transparent 60%),
+            radial-gradient(55vw 60vh at 75% 90%, #f9a8d4 0, transparent 60%), radial-gradient(45vw 50vh at 20% 85%, #6ee7b7 0, transparent 60%),
+            linear-gradient(135deg, #e0e7ff, #fdf2f8);
+  }
+  :root[data-theme=glass] body { background: var(--wall) fixed; }
+  :root[data-theme=glass] .glass { background: var(--panel); border: 1px solid var(--line) !important;
+    backdrop-filter: blur(22px) saturate(1.8); -webkit-backdrop-filter: blur(22px) saturate(1.8);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.8), inset 0 0 0 1px rgba(255,255,255,.15), 0 20px 50px -24px rgba(30,41,59,.45); }
+  @supports (backdrop-filter: url(#lg-refract)) {
+    :root[data-theme=glass] .glass.refract { backdrop-filter: url(#lg-refract) blur(18px) saturate(1.9); }
+  }
+  :root[data-theme=glass] header { position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10; border-radius: 22px; padding: 8px 10px 8px 18px; }
+  :root[data-theme=glass] main { display: block; position: fixed; inset: 0; }
+  :root[data-theme=glass] .center { position: absolute; inset: 0; }
+  :root[data-theme=glass] #viewport { position: absolute; inset: 0; background-color: transparent; }
+  :root[data-theme=glass] .left { position: absolute; z-index: 5; top: 76px; left: 12px; bottom: 12px; width: 260px; border-radius: 22px; overflow: hidden; }
+  :root[data-theme=glass] .right { position: absolute; z-index: 5; top: 76px; right: 12px; bottom: 12px; width: 360px; border-radius: 22px; overflow: hidden;
+    transition: transform 420ms cubic-bezier(.34,1.3,.64,1), opacity 240ms ease; }
+  :root[data-theme=glass] body.panel-closed .right { visibility: visible; transform: translateX(calc(100% + 24px)); opacity: 0; pointer-events: none; }
+  :root[data-theme=glass] .toolbar { position: absolute; z-index: 6; left: 50%; bottom: 18px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 680px);
+    border-radius: 999px; padding: 6px 8px 6px 18px; min-height: 0; }
+  :root[data-theme=glass] .toolbar .legend { display: none; }
+  :root[data-theme=glass] .tabs, :root[data-theme=glass] .right h2, :root[data-theme=glass] .item { border-color: rgba(255,255,255,.45); }
+  :root[data-theme=glass] .room { background: rgba(255,255,255,.35); }
+  :root[data-theme=glass] .node { background: rgba(255,255,255,.55); backdrop-filter: blur(14px) saturate(1.6); -webkit-backdrop-filter: blur(14px) saturate(1.6);
+    border-color: color-mix(in srgb, var(--c) 55%, white); border-radius: 16px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 10px 30px -14px color-mix(in srgb, var(--c) 60%, transparent); }
+  :root[data-theme=glass] .node::before { border-radius: 15px; opacity: .1; }
+  :root[data-theme=glass] #passport { top: 76px; right: 384px; border-radius: 20px; }
+  :root[data-theme=glass] body.panel-closed #passport { right: 12px; }
+  :root[data-theme=glass] #toast { bottom: 84px; border-radius: 18px; }
+  :root[data-theme=glass] pre { background: rgba(255,255,255,.45); }
+  :root[data-theme=glass] input[type=text] { background: rgba(255,255,255,.55); border-color: rgba(255,255,255,.7); }
 </style>
 </head>
 <body>
-<header>
+<header class="glass refract">
   <h1>米家极客版控制台</h1>
   <div class="status"><span class="dot" id="dot"></span><span id="statusText">未连接</span></div>
   <span class="mode-auto" id="modeBadge" hidden title="当前为自动批准，点击修改">自动批准</span>
   <div class="spacer"></div>
-  <label class="status" for="presetSel">画面风格</label>
-  <select id="presetSel" title="选择画面风格（S 循环切换）">
-    <optgroup label="工程与出版">
-      <option value="classic">经典</option><option value="signal-flow">信号流</option>
-      <option value="blueprint">蓝图</option><option value="editorial">编辑风格</option>
-    </optgroup>
-    <optgroup label="手绘与插画">
-      <option value="sketch">手绘白板</option><option value="pastel">轻绘粉彩</option>
-      <option value="playbook">技术插画</option><option value="notebook">工程手账</option>
-    </optgroup>
-  </select>
-  <button id="themeBtn" title="切换深浅色（T）">🌓 主题<kbd>T</kbd></button>
-  <button id="refreshBtn" disabled>刷新</button>
-  <button id="settingsBtn" title="设置">⚙ 设置<span class="count" hidden title="待确认数量"></span></button>
+  <button id="appearBtn" class="lg-btn" title="外观：主题与画面风格（T / S）"><span class="sw" id="appearSw"></span><span id="appearText">外观</span></button>
+  <button id="refreshBtn" class="lg-btn" disabled title="重新读取设备和规则">↻ 刷新</button>
+  <button id="settingsBtn" class="lg-btn" title="设置">⚙ 设置<span class="count" hidden title="待确认数量"></span></button>
 </header>
-<div id="settings" hidden role="dialog" aria-label="设置">
+<div id="appearance" class="pop" hidden role="dialog" aria-label="外观">
+  <h3>外观</h3>
+  <div class="sec">主题<kbd>T</kbd></div>
+  <div class="themes">
+    <button class="theme-card lg-btn" data-pick-theme="light"><span class="pv pv-light"><i></i><b></b><em></em></span><strong>浅色</strong><small>明亮的工作台</small></button>
+    <button class="theme-card lg-btn" data-pick-theme="dark"><span class="pv pv-dark"><i></i><b></b><em></em></span><strong>深色</strong><small>夜间护眼</small></button>
+    <button class="theme-card lg-btn" data-pick-theme="glass"><span class="pv pv-glass"><i></i><b></b><em></em></span><strong>液态玻璃</strong><small>悬浮面板，画布铺满</small></button>
+  </div>
+  <div class="sec">画面风格<kbd>S</kbd><span>节点的形状、字体和配色</span></div>
+  <div class="styles" id="styleList"></div>
+</div>
+<div id="dialog" hidden><div class="dlg pop" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitle">
+  <h3 id="dlgTitle"></h3><p id="dlgMsg"></p>
+  <div class="dlg-actions"><button class="lg-btn" id="dlgCancel">取消</button><button class="lg-btn primary" id="dlgOk">确定</button></div>
+</div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="lg-refract" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.006 0.009" numOctaves="2" seed="11" result="n"/>
+    <feGaussianBlur in="n" stdDeviation="3" result="nb"/>
+    <feDisplacementMap in="SourceGraphic" in2="nb" scale="38" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+<div id="settings" class="pop" hidden role="dialog" aria-label="设置">
   <h3>设置</h3>
   <fieldset>
     <legend>批准写入</legend>
@@ -264,10 +366,10 @@
     <label><input type="checkbox" id="showPanel"><span>显示待确认与操作记录<small>右侧面板，快捷键 R</small></span></label>
     <label><input type="checkbox" id="autoPanel"><span>出现待确认操作时自动展开<small>隐藏状态下有新的待确认，会自动显示面板</small></span></label>
   </fieldset>
-  <div style="text-align:right"><button id="settingsClose">完成</button></div>
+  <div style="text-align:right"><button class="lg-btn primary" id="settingsClose">完成</button></div>
 </div>
 <main>
-  <aside class="left">
+  <aside class="left glass">
     <div class="tabs">
       <button class="active" data-tab="rules">规则</button>
       <button data-tab="devices">设备</button>
@@ -280,7 +382,7 @@
   </aside>
 
   <section class="center">
-    <div class="toolbar">
+    <div class="toolbar glass refract">
       <span class="title" id="viewTitle">未选择规则</span>
       <span id="viewBadge"></span>
       <div class="legend" id="legend">
@@ -290,19 +392,19 @@
         <span style="color:var(--flow)"><i></i>流程</span>
       </div>
       <div class="spacer"></div>
-      <button id="traceBtn" title="按触发顺序播放信号流（L）">▶ 播放<kbd>L</kbd></button>
-      <button id="fitBtn" title="适应窗口（F）">适应<kbd>F</kbd></button>
-      <button id="diagramBtn" class="primary" title="生成可分享的流程图，沿用当前画面风格">生成流程图</button>
+      <button id="traceBtn" class="lg-btn" title="按触发顺序播放信号流（L）">▶ 播放<kbd>L</kbd></button>
+      <button id="fitBtn" class="lg-btn" title="适应窗口（F）">适应<kbd>F</kbd></button>
+      <button id="diagramBtn" class="lg-btn primary" title="生成可分享的流程图，沿用当前画面风格">生成流程图</button>
     </div>
     <div id="viewport">
       <div id="canvas"><svg id="edges"></svg></div>
       <div class="empty" id="emptyHint">在左侧选择一条规则，或在对话中告诉 AI 助手你的需求</div>
-      <div id="passport" hidden></div>
-      <div id="toast" hidden title="点击打开操作记录"></div>
+      <div id="passport" class="glass" hidden></div>
+      <div id="toast" class="glass" hidden title="点击打开操作记录"></div>
     </div>
   </section>
 
-  <aside class="right">
+  <aside class="right glass">
     <div class="login" id="loginBox">
       <p>在米家 App 中获取极客版登录码后输入：</p>
       <input type="text" id="passcode" placeholder="登录码" inputmode="numeric" style="width:140px">
@@ -344,28 +446,106 @@ let selected = null;      // 选中的节点 key
 const specs = {};
 const logEls = new Map();
 
-// ---------- 主题 ----------
-function setTheme(t) {
-  document.documentElement.dataset.theme = t;
-  localStorage.setItem('geek-theme', t);
-  renderCanvas(false);
-}
+// ---------- 外观：主题 + 画面风格 ----------
+const THEMES = [['light', '浅色'], ['dark', '深色'], ['glass', '液态玻璃']];
 const PRESETS = ['classic', 'signal-flow', 'blueprint', 'editorial', 'sketch', 'pastel', 'playbook', 'notebook'];
+const PRESET_INFO = {
+  classic: ['经典', '稳定默认'], 'signal-flow': ['信号流', '突出流向'], blueprint: ['蓝图', '工程评审'], editorial: ['编辑风格', '发布说明'],
+  sketch: ['手绘白板', '马克笔'], pastel: ['轻绘粉彩', '圆润柔和'], playbook: ['技术插画', '粗描边'], notebook: ['工程手账', '方格纸'],
+};
+function renderAppearance() {
+  const t = document.documentElement.dataset.theme, pr = document.documentElement.dataset.preset;
+  document.querySelectorAll('[data-pick-theme]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.pickTheme === t));
+  document.querySelectorAll('[data-pick-style]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.pickStyle === pr));
+  $('#appearText').textContent = `${THEMES.find((x) => x[0] === t)?.[1] ?? ''} · ${PRESET_INFO[pr]?.[0] ?? ''}`;
+}
+function setTheme(t) {
+  if (!THEMES.some((x) => x[0] === t)) t = 'light';
+  document.documentElement.dataset.theme = t;
+  document.documentElement.dataset.tone = t === 'dark' ? 'dark' : 'light';
+  localStorage.setItem('geek-theme', t);
+  renderStyleList();
+  // 布局会变化，等过渡结束后重画连线并适应窗口
+  setTimeout(() => { renderCanvas(false); fit(); }, 450);
+}
 function setPreset(v) {
   if (!PRESETS.includes(v)) v = 'classic';
   document.documentElement.dataset.preset = v;
   localStorage.setItem('geek-preset', v);
-  $('#presetSel').value = v;
+  renderAppearance();
   renderCanvas(false);
 }
-$('#presetSel').value = document.documentElement.dataset.preset;
-$('#presetSel').onchange = (e) => setPreset(e.target.value);
-$('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+// 从样式表读出每种风格自己的配色，让色点显示该风格而不是当前风格
+function presetColors(k, tone) {
+  const want = k === 'classic' ? `:root[data-tone="${tone}"]` : `:root[data-preset="${k}"][data-tone="${tone}"]`;
+  const alt = k === 'classic' ? `:root[data-tone=${tone}]` : want;
+  for (const sh of document.styleSheets) for (const r of sh.cssRules) {
+    if (r.selectorText === want || r.selectorText === alt) return ['--trigger', '--cond', '--action'].map((v) => r.style.getPropertyValue(v).trim());
+  }
+  return ['var(--trigger)', 'var(--cond)', 'var(--action)'];
+}
+function renderStyleList() {
+  const tone = document.documentElement.dataset.tone;
+  $('#styleList').innerHTML = PRESETS.map((k) => `<button class="style-chip lg-btn" data-pick-style="${k}">
+  <span class="dots">${presetColors(k, tone).map((c) => `<i style="background:${c}"></i>`).join('')}</span>
+  ${PRESET_INFO[k][0]}<small>${PRESET_INFO[k][1]}</small></button>`).join('');
+  document.querySelectorAll('[data-pick-style]').forEach((b) => b.onclick = () => setPreset(b.dataset.pickStyle));
+  renderAppearance();
+}
+document.querySelectorAll('[data-pick-theme]').forEach((b) => b.onclick = () => setTheme(b.dataset.pickTheme));
+const cycleTheme = () => setTheme(THEMES[(THEMES.findIndex((x) => x[0] === document.documentElement.dataset.theme) + 1) % THEMES.length][0]);
+const cyclePreset = () => setPreset(PRESETS[(PRESETS.indexOf(document.documentElement.dataset.preset) + 1) % PRESETS.length]);
+
+// 弹出层：外观、设置，点外面或 Esc 关闭
+function togglePop(id, open) {
+  const el = $('#' + id);
+  open = open ?? el.hidden;
+  document.querySelectorAll('.pop[role=dialog]').forEach((x) => { if (x !== el) x.hidden = true; });
+  el.hidden = !open;
+  if (open && id === 'appearance') renderStyleList();
+  if (open && id === 'settings') renderSettings();
+}
+$('#appearBtn').onclick = () => togglePop('appearance');
+document.addEventListener('mousedown', (e) => {
+  if (!e.target.closest('.pop, #appearBtn, #settingsBtn, #modeBadge, #dialog')) document.querySelectorAll('.pop[role=dialog]').forEach((x) => { x.hidden = true; });
+});
+
+// 液态玻璃按钮：高光跟随指针
+document.addEventListener('pointermove', (e) => {
+  const b = e.target.closest?.('.lg-btn');
+  if (!b) return;
+  const r = b.getBoundingClientRect();
+  b.style.setProperty('--mx', `${e.clientX - r.left}px`);
+  b.style.setProperty('--my', `${e.clientY - r.top}px`);
+});
+
+// ---------- 页面内对话框（替代浏览器自带的 alert / confirm） ----------
+function uiDialog({ title, message, ok = '确定', cancel = '取消', tone = 'primary' }) {
+  return new Promise((resolve) => {
+    $('#dlgTitle').textContent = title;
+    $('#dlgMsg').textContent = message ?? '';
+    $('#dlgOk').textContent = ok;
+    $('#dlgOk').className = `lg-btn ${tone === 'warn' ? 'danger-fill' : 'primary'}`;
+    $('#dlgCancel').hidden = !cancel;
+    $('#dlgCancel').textContent = cancel || '';
+    $('#dialog').hidden = false;
+    $('#dlgOk').focus();
+    const done = (v) => { $('#dialog').hidden = true; window.removeEventListener('keydown', key, true); resolve(v); };
+    const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } if (e.key === 'Enter') { e.stopPropagation(); done(true); } };
+    window.addEventListener('keydown', key, true);
+    $('#dlgOk').onclick = () => done(true);
+    $('#dlgCancel').onclick = () => done(false);
+    $('#dialog').onmousedown = (e) => { if (e.target.id === 'dialog') done(false); };
+  });
+}
+const uiAlert = (message, title = '提示') => uiDialog({ title, message, cancel: null, ok: '知道了' });
+const uiConfirm = (message, title = '请确认', opts = {}) => uiDialog({ title, message, ...opts });
 
 // ---------- 数据 ----------
 async function post(url, body) {
   const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
   const d = await r.json().catch(() => ({}));
+  if (r.status === 404) throw new Error('控制台服务不支持这个操作，可能还在运行旧版本。请在终端按 Ctrl+C 停止，再重新运行 node server.mjs <网关IP>。');
   if (!r.ok) throw new Error(d.error || r.statusText);
   return d;
 }
@@ -411,7 +591,7 @@ function setPanel(open, remember = true) {
   panelOpen = open;
   if (remember) localStorage.setItem('geek-panel', open ? 'open' : 'closed');
   updatePanel();
-  setTimeout(() => renderCanvas(false), 200);
+  setTimeout(() => { renderCanvas(false); if (document.documentElement.dataset.theme === 'glass') fit(); }, 450);
 }
 function updatePanel() {
   const waiting = S.pending.filter((p) => p.status === 'pending');
@@ -454,21 +634,18 @@ function renderSettings() {
   $('#modeBadge').hidden = st.approvalMode !== 'auto';
 }
 async function saveSetting(patch) {
-  try { await post('/api/settings', patch); } catch (e) { alert(e.message); renderSettings(); }
+  try { await post('/api/settings', patch); } catch (e) { renderSettings(); uiAlert(e.message, '设置未保存'); }
 }
-document.querySelectorAll('input[name=approval]').forEach((r) => r.onchange = () => {
-  if (r.value === 'auto' && !confirm('开启自动批准后，AI 提交的修改通过校验就会直接写入网关，不再等你确认。确定开启吗？')) { renderSettings(); return; }
+document.querySelectorAll('input[name=approval]').forEach((r) => r.onchange = async () => {
+  if (r.value === 'auto' && !(await uiConfirm('开启后，AI 提交的修改只要通过规则校验，就会直接写入网关，不再等你确认。校验没通过的仍会留在待确认里。', '开启自动批准？', { ok: '开启', tone: 'warn' }))) { renderSettings(); return; }
   saveSetting({ approvalMode: r.value });
 });
 $('#autoDelete').onchange = (e) => saveSetting({ autoApproveDelete: e.target.checked });
 $('#autoPanel').onchange = (e) => { autoPanel = e.target.checked; localStorage.setItem('geek-auto-panel', autoPanel ? 'on' : 'off'); };
-const toggleSettings = (open = $('#settings').hidden) => { $('#settings').hidden = !open; if (open) renderSettings(); };
+const toggleSettings = (open) => togglePop('settings', open);
 $('#settingsBtn').onclick = () => toggleSettings();
 $('#settingsClose').onclick = () => toggleSettings(false);
 $('#modeBadge').onclick = () => toggleSettings(true);
-document.addEventListener('mousedown', (e) => {
-  if (!$('#settings').hidden && !e.target.closest('#settings, #settingsBtn, #modeBadge')) toggleSettings(false);
-});
 
 // ---------- 左栏 ----------
 document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
@@ -552,14 +729,14 @@ function renderPending() {
   }).join('') : '<div class="item sub">暂无</div>');
   $('#approveAll')?.addEventListener('click', async (e) => {
     e.target.disabled = true;
-    try { await post('/api/pending/approve-all', { ids: valid.map((p) => p.id) }); } catch (err) { alert(err.message); }
+    try { await post('/api/pending/approve-all', { ids: valid.map((p) => p.id) }); } catch (err) { uiAlert(err.message, '操作失败'); }
   });
-  $('#rejectAll')?.addEventListener('click', () => post('/api/pending/reject-all', { ids: waiting.map((p) => p.id) }).catch((err) => alert(err.message)));
+  $('#rejectAll')?.addEventListener('click', () => post('/api/pending/reject-all', { ids: waiting.map((p) => p.id) }).catch((err) => uiAlert(err.message, '操作失败')));
   $('#pendingList').querySelectorAll('[data-approve]').forEach((b) => b.onclick = async () => {
     b.disabled = true;
-    try { await post(`/api/pending/${b.dataset.approve}/approve`); } catch (e) { alert(e.message); }
+    try { await post(`/api/pending/${b.dataset.approve}/approve`); } catch (e) { uiAlert(e.message, '操作失败'); }
   });
-  $('#pendingList').querySelectorAll('[data-reject]').forEach((b) => b.onclick = () => post(`/api/pending/${b.dataset.reject}/reject`).catch((e) => alert(e.message)));
+  $('#pendingList').querySelectorAll('[data-reject]').forEach((b) => b.onclick = () => post(`/api/pending/${b.dataset.reject}/reject`).catch((e) => uiAlert(e.message, '操作失败')));
   $('#pendingList').querySelectorAll('[data-view]').forEach((b) => b.onclick = () => openView('pending', b.dataset.view));
 }
 
@@ -592,15 +769,15 @@ $('#loginBtn').onclick = async () => {
   const code = $('#passcode').value.trim();
   $('#loginBtn').disabled = true;
   try { await post('/api/login', { passcode: code }); $('#passcode').value = ''; }
-  catch (e) { alert(e.message); }
+  catch (e) { uiAlert(e.message, '操作失败'); }
   finally { $('#loginBtn').disabled = false; }
 };
 $('#passcode').onkeydown = (e) => { if (e.key === 'Enter') $('#loginBtn').click(); };
-$('#refreshBtn').onclick = () => post('/api/refresh').catch((e) => alert(e.message));
+$('#refreshBtn').onclick = () => post('/api/refresh').catch((e) => uiAlert(e.message, '操作失败'));
 
 // ---------- 生成流程图 ----------
 $('#diagramBtn').onclick = async () => {
-  if (!view) return alert('先在左侧选择一条规则或草稿');
+  if (!view) return uiAlert('先在左侧选择一条规则或草稿');
   const b = $('#diagramBtn');
   const win = window.open('about:blank', '_blank');  // 先开窗口，避免被弹窗拦截
   if (win) win.document.write('<p style="font:14px sans-serif;padding:24px">正在生成流程图，大约需要几秒……</p>');
@@ -610,7 +787,7 @@ $('#diagramBtn').onclick = async () => {
     if (win) win.location = r.url; else window.open(r.url, '_blank');
   } catch (e) {
     if (win) win.close();
-    alert(e.message.slice(0, 800));
+    uiAlert(e.message.slice(0, 800), '流程图生成失败');
   } finally { b.disabled = false; b.textContent = '生成流程图'; }
 };
 
@@ -878,9 +1055,16 @@ function fit() {
   }
   const vp = $('#viewport').getBoundingClientRect();
   const pad = 40;
-  T.k = Math.min(1.2, (vp.width - pad * 2) / (x2 - x1), (vp.height - pad * 2) / (y2 - y1));
-  T.x = pad - x1 * T.k + ((vp.width - pad * 2) - (x2 - x1) * T.k) / 2;
-  T.y = pad - y1 * T.k + ((vp.height - pad * 2) - (y2 - y1) * T.k) / 2;
+  // 液态玻璃主题下画布铺满全屏，要避开悬浮的头部、侧栏、工具条和记录面板
+  const ins = { l: 0, r: 0, t: 0, b: 0 };
+  if (document.documentElement.dataset.theme === 'glass') {
+    ins.l = 284; ins.t = 76; ins.b = 76;
+    ins.r = document.body.classList.contains('panel-closed') ? 12 : 384;
+  }
+  const w = vp.width - ins.l - ins.r - pad * 2, h = vp.height - ins.t - ins.b - pad * 2;
+  T.k = Math.min(1.2, w / (x2 - x1), h / (y2 - y1));
+  T.x = ins.l + pad - x1 * T.k + (w - (x2 - x1) * T.k) / 2;
+  T.y = ins.t + pad - y1 * T.k + (h - (y2 - y1) * T.k) / 2;
   applyT();
 }
 $('#fitBtn').onclick = fit;
@@ -921,14 +1105,15 @@ $('#fitBtn').onclick = fit;
 window.addEventListener('keydown', (e) => {
   if (e.target.matches('input[type=text], textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();
-  if (k === 't') $('#themeBtn').click();
-  else if (k === 's') setPreset(PRESETS[(PRESETS.indexOf(document.documentElement.dataset.preset) + 1) % PRESETS.length]);
+  if (k === 't') cycleTheme();
+  else if (k === 's') cyclePreset();
   else if (k === 'f') fit();
   else if (k === 'r') setPanel(!panelOpen);
   else if (k === 'l' && !$('#traceBtn').disabled) $('#traceBtn').click();
-  else if (e.key === 'Escape') { toggleSettings(false); if (tracing) stopTrace(); selected = null; applyFocus(); }
+  else if (e.key === 'Escape') { document.querySelectorAll('.pop[role=dialog]').forEach((x) => { x.hidden = true; }); if (tracing) stopTrace(); selected = null; applyFocus(); }
 });
 applyT();
+renderStyleList();
 </script>
 </body>
 </html>
