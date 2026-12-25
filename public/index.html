@@ -104,6 +104,19 @@
   #panelBtn { position: relative; }
   #panelBtn .count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--cond); color: #fff; font: 700 11px/18px var(--mono); text-align: center; }
   :root[data-theme=dark] #panelBtn .count { color: #020617; }
+  #settings { position: fixed; top: 52px; right: 16px; width: 340px; background: var(--mask); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.2); padding: 14px; z-index: 20; }
+  #settings h3 { margin: 0 0 10px; font-size: 14px; }
+  #settings fieldset { border: 0; margin: 0 0 12px; padding: 0; }
+  #settings legend { font-size: 10px; font-weight: 700; letter-spacing: .12em; color: var(--muted); margin-bottom: 6px; }
+  #settings label { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+  #settings label:hover { background: var(--hover); }
+  #settings label small { display: block; color: var(--muted); font-size: 11px; }
+  #settings input { margin-top: 3px; accent-color: var(--trigger); }
+  #settings label.disabled { opacity: .45; pointer-events: none; }
+  .mode-auto { color: var(--cond); border: 1px solid currentColor; border-radius: 999px; padding: 0 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  .bulk { display: flex; align-items: center; gap: 6px; margin: 10px 10px 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--cond) 12%, var(--panel)); font-size: 12px; }
+  .bulk span { flex: 1; }
+  .tagb { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-left: 6px; }
   #toast { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: min(560px, 90%); padding: 10px 14px; border-radius: 12px; background: var(--mask); border: 1px solid var(--line); box-shadow: 0 8px 30px rgba(0,0,0,.18); white-space: pre-wrap; z-index: 6; cursor: pointer; animation: fadein .2s; }
   #toast b { color: var(--trigger); }
   aside, section { min-height: 0; display: flex; flex-direction: column; }
@@ -221,6 +234,7 @@
 <header>
   <h1>米家极客版控制台</h1>
   <div class="status"><span class="dot" id="dot"></span><span id="statusText">未连接</span></div>
+  <span class="mode-auto" id="modeBadge" hidden title="当前为自动批准，点击修改">自动批准</span>
   <div class="spacer"></div>
   <label class="status" for="presetSel">画面风格</label>
   <select id="presetSel" title="选择画面风格（S 循环切换）">
@@ -235,8 +249,23 @@
   </select>
   <button id="themeBtn" title="切换深浅色（T）">🌓 主题<kbd>T</kbd></button>
   <button id="refreshBtn" disabled>刷新</button>
+  <button id="settingsBtn" title="设置">⚙ 设置</button>
   <button id="panelBtn" title="显示或隐藏待确认与操作记录（R）">📋 记录<kbd>R</kbd><span class="count" hidden></span></button>
 </header>
+<div id="settings" hidden role="dialog" aria-label="设置">
+  <h3>设置</h3>
+  <fieldset>
+    <legend>批准写入</legend>
+    <label><input type="radio" name="approval" value="manual"><span>逐条人工批准<small>AI 提交的每项修改都要你点「批准写入」，可以一次批准整批</small></span></label>
+    <label><input type="radio" name="approval" value="auto"><span>自动批准<small>通过规则校验后立即写入网关；校验失败的仍等你处理</small></span></label>
+    <label id="delOpt"><input type="checkbox" id="autoDelete"><span>自动批准时，删除规则也自动执行<small>默认不勾选：删除始终等你确认</small></span></label>
+  </fieldset>
+  <fieldset>
+    <legend>记录面板</legend>
+    <label><input type="checkbox" id="autoPanel"><span>出现待确认操作时自动展开</span></label>
+  </fieldset>
+  <div style="text-align:right"><button id="settingsClose">完成</button></div>
+</div>
 <main>
   <aside class="left">
     <div class="tabs">
@@ -370,7 +399,7 @@ function renderAll() {
   $('#statusText').textContent = S.connected ? '已连接' : '未连接';
   $('#loginBox').hidden = S.connected;
   $('#refreshBtn').disabled = !S.connected;
-  renderRules(); renderDevices(); renderPending(); renderCanvas(true); updatePanel();
+  renderRules(); renderDevices(); renderPending(); renderCanvas(true); updatePanel(); renderSettings();
   for (const e of S.log) upsertLog(e);
 }
 
@@ -388,7 +417,7 @@ function updatePanel() {
   const waiting = S.pending.filter((p) => p.status === 'pending');
   const ids = new Set(waiting.map((p) => p.id));
   // 首次加载时已有待确认，或之后出现新的待确认，都自动展开（不改变记住的偏好）
-  if (knownPending === null ? waiting.length > 0 : waiting.some((p) => !knownPending.has(p.id))) panelOpen = true;
+  if (autoPanel && (knownPending === null ? waiting.length > 0 : waiting.some((p) => !knownPending.has(p.id)))) panelOpen = true;
   knownPending = ids;
   const open = panelOpen || !S.connected;
   document.body.classList.toggle('panel-closed', !open);
@@ -410,6 +439,33 @@ function showToast(e) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 8000);
 }
 $('#toast').onclick = () => setPanel(true);
+
+// ---------- 设置 ----------
+let autoPanel = localStorage.getItem('geek-auto-panel') !== 'off';
+function renderSettings() {
+  const st = S.settings ?? { approvalMode: 'manual' };
+  document.querySelectorAll('input[name=approval]').forEach((r) => { r.checked = r.value === st.approvalMode; });
+  $('#autoDelete').checked = !!st.autoApproveDelete;
+  $('#delOpt').classList.toggle('disabled', st.approvalMode !== 'auto');
+  $('#autoPanel').checked = autoPanel;
+  $('#modeBadge').hidden = st.approvalMode !== 'auto';
+}
+async function saveSetting(patch) {
+  try { await post('/api/settings', patch); } catch (e) { alert(e.message); renderSettings(); }
+}
+document.querySelectorAll('input[name=approval]').forEach((r) => r.onchange = () => {
+  if (r.value === 'auto' && !confirm('开启自动批准后，AI 提交的修改通过校验就会直接写入网关，不再等你确认。确定开启吗？')) { renderSettings(); return; }
+  saveSetting({ approvalMode: r.value });
+});
+$('#autoDelete').onchange = (e) => saveSetting({ autoApproveDelete: e.target.checked });
+$('#autoPanel').onchange = (e) => { autoPanel = e.target.checked; localStorage.setItem('geek-auto-panel', autoPanel ? 'on' : 'off'); };
+const toggleSettings = (open = $('#settings').hidden) => { $('#settings').hidden = !open; if (open) renderSettings(); };
+$('#settingsBtn').onclick = () => toggleSettings();
+$('#settingsClose').onclick = () => toggleSettings(false);
+$('#modeBadge').onclick = () => toggleSettings(true);
+document.addEventListener('mousedown', (e) => {
+  if (!$('#settings').hidden && !e.target.closest('#settings, #settingsBtn, #modeBadge')) toggleSettings(false);
+});
 
 // ---------- 左栏 ----------
 document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
@@ -458,8 +514,12 @@ $('#devSearch').oninput = renderDevices;
 
 // ---------- 右栏 ----------
 function renderPending() {
-  const list = S.pending.slice().reverse().slice(0, 8);
-  $('#pendingList').innerHTML = list.length ? list.map((p) => {
+  const waiting = S.pending.filter((p) => p.status === 'pending');
+  const list = [...waiting.slice().reverse(), ...S.pending.filter((p) => p.status !== 'pending').reverse().slice(0, 6)];
+  const valid = waiting.filter((p) => p.method !== 'setGraph' || p.validation?.ok);
+  const bulk = waiting.length > 1 ? `<div class="bulk"><span>${waiting.length} 项待确认${valid.length < waiting.length ? `，${waiting.length - valid.length} 项校验未通过` : ''}</span>
+    <button class="primary" id="approveAll" ${valid.length ? '' : 'disabled'} title="批准所有校验通过的操作">批准 ${valid.length} 项</button><button class="danger" id="rejectAll">全部拒绝</button></div>` : '';
+  $('#pendingList').innerHTML = bulk + (list.length ? list.map((p) => {
     let meta = '';
     if (p.method === 'setGraph') {
       const d = p.diff ?? { added: [], removed: [], changed: [] };
@@ -475,9 +535,9 @@ function renderPending() {
     } else {
       meta += `接口 <span class="mono">${esc(p.method)}</span>`;
     }
-    const status = { pending: '', running: '<span class="spin">⟳</span> 正在写入', done: '✅ 已完成', failed: `❌ 失败：${esc(p.error)}`, rejected: '已拒绝' }[p.status];
+    const status = { pending: '', queued: '排队等待写入', running: '<span class="spin">⟳</span> 正在写入', done: '✅ 已完成', failed: `❌ 失败：${esc(p.error)}`, rejected: '已拒绝' }[p.status];
     return `<div class="pending ${p.status}">
-      <div class="t">${esc(p.title)}</div>
+      <div class="t">${esc(p.title)}${p.batchId ? `<span class="tagb">批次 ${esc(p.batchId)}</span>` : ''}${p.approvedBy === 'auto' ? '<span class="tagb">自动批准</span>' : ''}</div>
       ${p.note ? `<div>${esc(p.note)}</div>` : ''}
       <div class="meta">${meta}</div>
       <details><summary>参数</summary><pre>${esc(JSON.stringify(p.params, null, 2))}</pre></details>
@@ -486,7 +546,12 @@ function renderPending() {
         <button class="primary" data-approve="${esc(p.id)}">批准写入</button>
         <button class="danger" data-reject="${esc(p.id)}">拒绝</button></div>` : `<div class="meta">${status}</div>`}
     </div>`;
-  }).join('') : '<div class="item sub">暂无</div>';
+  }).join('') : '<div class="item sub">暂无</div>');
+  $('#approveAll')?.addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    try { await post('/api/pending/approve-all', { ids: valid.map((p) => p.id) }); } catch (err) { alert(err.message); }
+  });
+  $('#rejectAll')?.addEventListener('click', () => post('/api/pending/reject-all', { ids: waiting.map((p) => p.id) }).catch((err) => alert(err.message)));
   $('#pendingList').querySelectorAll('[data-approve]').forEach((b) => b.onclick = async () => {
     b.disabled = true;
     try { await post(`/api/pending/${b.dataset.approve}/approve`); } catch (e) { alert(e.message); }
@@ -858,7 +923,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'f') fit();
   else if (k === 'r') $('#panelBtn').click();
   else if (k === 'l' && !$('#traceBtn').disabled) $('#traceBtn').click();
-  else if (e.key === 'Escape') { if (tracing) stopTrace(); selected = null; applyFocus(); }
+  else if (e.key === 'Escape') { toggleSettings(false); if (tracing) stopTrace(); selected = null; applyFocus(); }
 });
 applyT();
 </script>

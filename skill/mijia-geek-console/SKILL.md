@@ -16,7 +16,11 @@ description: 读取、设计和修改米家中枢网关「极客版」自动化�
 
 ## 安全规则
 
-- 只有用户能批准写入。你提交的新建、覆盖、删除、启停都进入「待确认」，用户在网页上点「批准写入」后才会执行。不要尝试绕过，也不要声称已经写入，直到 `geekctl wait` 返回 `done`。
+- 写入由用户控制。你提交的新建、覆盖、删除、启停都先进入「待确认」。用户在网页「设置」里选择批准方式：
+  - `manual`（逐条人工批准）：用户点「批准写入」后才执行。
+  - `auto`（自动批准）：通过校验后立即写入；校验失败的、以及默认情况下的删除，仍等用户处理。
+  用 `geekctl settings` 查看当前方式，在动手前告诉用户。自动批准下提交就等于写入，所以要先在 `note` 里讲清楚要改什么。
+- 不要修改批准方式，不要调用批准、拒绝接口。这些只能由用户在网页上操作。不要声称已经写入，直到 `geekctl wait` 返回 `done`。
 - 覆盖已有规则前，先告诉用户会改什么。控制台会在写入前自动把原规则备份到 `rules/backup/`。
 - 新规则默认 `cfg.enable: false`，让用户看过后自己启用。用户明确要求时才直接启用。
 - 设备、属性、取值都要从 `geekctl devices` 和 `geekctl spec` 查到，不要编造 did、siid、piid 或取值。不确定的地方（比如开关的哪个键接了哪盏灯）问用户，或在说明里写明是假设。
@@ -28,8 +32,10 @@ description: 读取、设计和修改米家中枢网关「极客版」自动化�
 3. **查设备能力**：`geekctl spec <did>`。输出里 `props` 的键是 `"siid.piid"`，`events` 的键是 `"siid.eiid"`，`actions` 的键是 `"siid.aiid"`；`values` 是枚举值到中文名的映射，`format` 决定 `dtype`。事件的参数在 `geekctl spec` 里看不到时，查同一服务下的属性：事件参数的 `piid` 指向这些属性。
 4. **写规则 JSON**：格式见 [references/rule-format.md](references/rule-format.md)。修改已有规则时，从 `geekctl rule <id>` 的输出改起，保留 `id` 和 `cfg`，未改动的节点原样保留，这样画布能准确标出改动。
 5. **讲清逻辑再提交**：用一条 `note` 写出触发、条件、动作，以及你做的假设。然后 `geekctl propose rule.json "更新「回家自动化」"`。
+   - **新建规则**可以省略 `id` 和 `cfg`，写成 `{"name": "规则名", "nodes": [...]}`，控制台会分配不重复的 id，并默认停用（需要启用时加 `"enable": true`）。
+   - **一次创建或修改多条规则**：每条写一个文件，或写成一个 JSON 数组，用 `geekctl propose-batch a.json b.json`。整批先全部检查格式，有一条错误就整批不提交；校验结果逐条返回。用户可以在网页上一次批准整批。
 6. **看校验结果**：`propose` 输出里 `validation.ok` 为 `false` 时，按 `validation.validator.error` 和 `linkProblems` 修正后重新提交，并告诉用户旧草稿可以拒绝。
-7. **等用户处理**：`geekctl wait <pendingId> 600`。`done` 表示已写入；`rejected` 表示用户拒绝了，问用户要怎么改；`failed` 时把 `error` 告诉用户。
+7. **等用户处理**：`geekctl wait <pendingId...> --timeout 600`，批量时把所有 id 一起传入。`done` 表示已写入；`rejected` 表示用户拒绝了，问用户要怎么改；`failed` 时把 `error` 告诉用户。
 8. **可选**：`geekctl diagram rule <id>` 生成可分享的流程图，把网址给用户。`status` 里 `diagramAvailable` 为 `false` 时没有配置渲染器，跳过这一步。
 
 ## 常见需求的做法

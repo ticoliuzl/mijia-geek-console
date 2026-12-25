@@ -28,6 +28,8 @@
   "validation": { "ok": true, "validator": { "ok": true }, "linkProblems": [] } } }
 ```
 
+新建规则时 `setGraph` 的 params 可以省略 `id` 和 `cfg`，写成 `{name, nodes, enable?}`，控制台分配 id 并补齐默认配置（默认停用）。返回的 `pending.params.id` 就是新规则 id。
+
 | method | params |
 |---|---|
 | `setGraph` | `{id, nodes, cfg}`，新建或覆盖同 id 规则 |
@@ -36,9 +38,19 @@
 
 请求体可以带 `title`（显示在待确认卡片上）和 `note`（补充说明）。
 
-查询结果：`GET /api/pending/<id>?wait=<秒>`，最多等待 600 秒，期间状态变化就立即返回。`status` 取值：`pending`、`running`、`done`、`rejected`、`failed`（附 `error`）。
+### 批量提交
 
-批准和拒绝只能由用户在网页上完成。接口 `POST /api/pending/<id>/approve|reject` 供网页使用，AI 不要调用它批准自己提交的操作。
+`POST /api/batch {"title":"…","items":[{"method":"setGraph","params":{…},"title":"…"}, …]}`，最多 50 项，`method` 默认 `setGraph`。整批先全部检查格式，任一项格式错误则整批不提交并返回 500；格式正确但未通过网关校验的项照常入队，`validation.ok` 为 `false`。返回 `202 {pending: [...], batchId, approvalMode}`。
+
+### 查询结果
+
+`GET /api/pending/<id>?wait=<秒>`，最多等待 600 秒，期间状态变化就立即返回。`status` 取值：`pending`（等待批准）、`queued`（已批准，排队写入）、`running`、`done`、`rejected`、`failed`（附 `error`）。`approvedBy` 为 `user` 或 `auto`。
+
+### 批准方式
+
+`GET /api/settings` 返回 `{approvalMode: "manual"|"auto", autoApproveDelete}`。提交接口的返回里也带 `approvalMode`。自动批准模式下，校验通过的操作提交后立即写入；校验未通过的，以及 `autoApproveDelete` 为 `false` 时的删除，仍需用户批准。
+
+批准、拒绝和修改设置只能由用户在网页上完成。以下接口供网页使用，AI 不要调用：`POST /api/pending/<id>/approve|reject`、`POST /api/pending/approve-all|reject-all`、`POST /api/settings`。
 
 ## 流程图
 

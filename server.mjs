@@ -55,6 +55,7 @@ const snapshot = () => ({
   ip: state.ip, connected: state.connected, devices: state.devices, rules: state.rules,
   graphs: state.graphs, pending: state.pending, log: state.log, focus: state.focus,
   diagramAvailable: diagramAvailable(),
+  settings,
 });
 const pushState = () => broadcast('state', snapshot());
 
@@ -129,50 +130,135 @@ function checkLinks(nodes) {
   return problems;
 }
 
-async function createPending({ method, params, title, note }) {
-  const p = { id: String(seq++), method, params, title: title ?? method, note, status: 'pending', createdAt: Date.now() };
+// ---------------- 设置（保存在 config.local.json） ----------------
+const configFile = path.join(dir, 'config.local.json');
+function readConfig() { try { return JSON.parse(fs.readFileSync(configFile, 'utf8')); } catch { return {}; } }
+const settings = {
+  approvalMode: readConfig().approvalMode === 'auto' ? 'auto' : 'manual',
+  // 自动批准模式下，删除规则是否也自动执行；默认仍需人工确认
+  autoApproveDelete: readConfig().autoApproveDelete === true,
+};
+function saveSettings(patch) {
+  if ('approvalMode' in patch) {
+    if (!['manual', 'auto'].includes(patch.approvalMode)) throw new Error('approvalMode 只能是 manual 或 auto');
+    settings.approvalMode = patch.approvalMode;
+  }
+  if ('autoApproveDelete' in patch) settings.autoApproveDelete = patch.autoApproveDelete === true;
+  fs.writeFileSync(configFile, JSON.stringify({ ...readConfig(), ...settings }, null, 2));
+  addLog({ kind: 'system', level: settings.approvalMode === 'auto' ? 'warn' : undefined,
+    title: settings.approvalMode === 'auto' ? '批准方式已改为：自动批准（校验通过即写入）' : '批准方式已改为：逐条人工批准' });
+  pushState();
+  // 切到自动时，把当前排队中且校验通过的操作一并处理
+  if (settings.approvalMode === 'auto') autoApprove(state.pending.filter((x) => x.status === 'pending'));
+}
+
+// ---------------- 待确认的写操作 ----------------
+const WRITE_METHODS = new Set(['setGraph', 'deleteGraph', 'changeGraphConfig']);
+
+// 新建规则时可以省略 id 和 cfg：自动分配不重复的 id，并补齐默认配置
+let lastRuleId = 0;
+function newRuleId() {
+  let id = Date.now();
+  while (id <= lastRuleId || state.graphs[String(id)] || state.pending.some((x) => String(x.params?.id) === String(id))) id++;
+  lastRuleId = id;
+  return String(id);
+}
+function normalizeRule(params) {
+  const r = { ...params };
+  if (!r.id) r.id = r.cfg?.id ? String(r.cfg.id) : newRuleId();
+  r.id = String(r.id);
+  if (!r.cfg) {
+    r.cfg = {
+      id: r.id,
+      userData: { name: String(r.name ?? `新规则 ${r.id}`), transform: { x: 0, y: 0, scale: 1, rotate: 0 }, lastUpdateTime: Date.now(), version: 0 },
+      uiType: 'test',
+      enable: r.enable === true,
+    };
+  }
+  delete r.name;
+  delete r.enable;
+  return r;
+}
+
+async function buildPending({ method, params, title, note, batchId }) {
+  if (!/^\w+$/.test(method) || method.startsWith('get')) throw new Error(`不是写操作：${method}`);
+  if (method === 'setGraph') params = normalizeRule(params ?? {});
+  const p = { id: String(seq++), method, params, title: title ?? method, note, batchId, status: 'pending', createdAt: Date.now() };
   if (method === 'setGraph') {
-    if (!params?.id || !Array.isArray(params?.nodes) || !params?.cfg) throw new Error('setGraph 参数应为 { id, nodes, cfg }');
+    if (!Array.isArray(params.nodes)) throw new Error('setGraph 参数应为 { id, nodes, cfg }');
     if (String(params.cfg.id) !== String(params.id)) throw new Error('cfg.id 必须与 id 相同');
+    if (!title) p.title = `${state.graphs[params.id] ? '更新' : '新建'}「${params.cfg.userData?.name ?? params.id}」`;
     const old = state.graphs[params.id];
     p.isNew = !old;
     p.diff = diffNodes(old?.nodes, params.nodes);
     const linkProblems = checkLinks(params.nodes);
     const v = await gw.validate(params);
-    p.validation = {
-      ok: linkProblems.length === 0 && v.ok !== false,
-      validator: v,
-      linkProblems,
-    };
+    p.validation = { ok: linkProblems.length === 0 && v.ok !== false, validator: v, linkProblems };
   }
-  state.pending.push(p);
-  addLog({ kind: 'pending', level: 'warn', title: `等待你确认：${p.title}`, pendingId: p.id });
-  state.focus = method === 'setGraph' ? { kind: 'pending', id: p.id } : state.focus;
-  pushState();
   return p;
 }
 
-async function approvePending(id) {
-  const p = state.pending.find((x) => x.id === id);
-  if (!p || p.status !== 'pending') throw new Error('该操作不存在或已处理');
+// items: [{ method, params, title, note }]，同一批共享 batchId
+async function createPendingMany(items, batchTitle) {
+  if (!Array.isArray(items) || !items.length) throw new Error('items 不能为空');
+  if (items.length > 50) throw new Error('一批最多 50 项');
+  const batchId = items.length > 1 ? `b${seq++}` : undefined;
+  // 先全部校验通过再入队，避免一批只进去一半
+  const built = [];
+  const ids = new Set();
+  for (const it of items) {
+    const p = await buildPending({ ...it, batchId });
+    if (p.method === 'setGraph') {
+      if (ids.has(p.params.id)) throw new Error(`同一批里有重复的规则 id：${p.params.id}`);
+      ids.add(p.params.id);
+    }
+    built.push(p);
+  }
+  state.pending.push(...built);
+  const label = batchTitle || (built.length > 1 ? `${built.length} 项操作` : built[0].title);
+  if (settings.approvalMode === 'manual') {
+    addLog({ kind: 'pending', level: 'warn', title: `等待你确认：${label}`, pendingId: built[0].id });
+  }
+  const firstGraph = built.find((x) => x.method === 'setGraph');
+  if (firstGraph) state.focus = { kind: 'pending', id: firstGraph.id };
+  pushState();
+  if (settings.approvalMode === 'auto') autoApprove(built);
+  return built;
+}
+
+function autoApprove(list) {
+  const waiting = list.filter((x) => x.status === 'pending');
+  const reason = (x) => (x.method === 'setGraph' && !x.validation?.ok ? '校验未通过'
+    : x.method === 'deleteGraph' && !settings.autoApproveDelete ? '删除需人工确认' : null);
+  const ok = waiting.filter((x) => !reason(x));
+  for (const x of waiting.filter(reason)) addLog({ kind: 'pending', level: 'warn', title: `${reason(x)}，未自动写入，等待你确认：${x.title}`, pendingId: x.id });
+  if (ok.length) approveMany(ok.map((x) => x.id), 'auto').catch(() => {});
+}
+
+// 所有写入串行执行
+let writeQueue = Promise.resolve();
+function enqueue(job) {
+  const run = writeQueue.then(job);
+  writeQueue = run.catch(() => {});
+  return run;
+}
+
+async function writeOne(p, by) {
   p.status = 'running';
+  p.approvedBy = by;
   pushState();
   try {
-    // 覆盖或删除规则前，先把网关上的原规则备份到本地
+    // 覆盖、删除、启停已有规则前，先把网关上的原规则备份到本地
     const target = p.params?.id;
-    if (['setGraph', 'deleteGraph', 'changeGraphConfig'].includes(p.method) && target && state.graphs[target]) {
+    if (WRITE_METHODS.has(p.method) && target && state.graphs[target]) {
       fs.mkdirSync(backupDir, { recursive: true });
       const file = path.join(backupDir, `${target}_${Date.now()}.json`);
       fs.writeFileSync(file, JSON.stringify(state.graphs[target], null, 2));
       addLog({ kind: 'system', title: `已备份原规则到 ${path.relative(dir, file)}` });
     }
-    p.result = await gwCall(p.method, p.params, { title: `写入：${p.title}` });
+    p.result = await gwCall(p.method, p.params, { title: `${by === 'auto' ? '自动写入' : '写入'}：${p.title}` });
     p.status = 'done';
     addLog({ kind: 'system', level: 'ok', title: `已完成：${p.title}` });
-    if (['setGraph', 'deleteGraph', 'changeGraphConfig'].includes(p.method)) {
-      await refreshRules();
-      if (p.method === 'setGraph') state.focus = { kind: 'rule', id: p.params.id };
-    }
   } catch (e) {
     p.status = 'failed';
     p.error = e.message;
@@ -181,11 +267,24 @@ async function approvePending(id) {
   pushState();
 }
 
-function rejectPending(id) {
-  const p = state.pending.find((x) => x.id === id);
-  if (!p || p.status !== 'pending') throw new Error('该操作不存在或已处理');
-  p.status = 'rejected';
-  addLog({ kind: 'system', title: `已拒绝：${p.title}` });
+function approveMany(ids, by = 'user') {
+  const list = ids.map((id) => state.pending.find((x) => x.id === id)).filter((x) => x && x.status === 'pending');
+  if (!list.length) return Promise.reject(new Error('没有可批准的操作'));
+  for (const x of list) x.status = 'queued';
+  pushState();
+  return enqueue(async () => {
+    for (const x of list) await writeOne(x, by);
+    if (list.some((x) => WRITE_METHODS.has(x.method))) await refreshRules().catch(() => {});
+    const lastGraph = [...list].reverse().find((x) => x.method === 'setGraph' && x.status === 'done');
+    if (lastGraph) state.focus = { kind: 'rule', id: lastGraph.params.id };
+    pushState();
+  });
+}
+
+function rejectMany(ids) {
+  const list = ids.map((id) => state.pending.find((x) => x.id === id)).filter((x) => x && x.status === 'pending');
+  if (!list.length) throw new Error('没有可拒绝的操作');
+  for (const x of list) { x.status = 'rejected'; addLog({ kind: 'system', title: `已拒绝：${x.title}` }); }
   pushState();
 }
 
@@ -308,13 +407,14 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     if (req.method === 'GET' && p === '/api/state') return json(res, 200, snapshot());
+    if (req.method === 'GET' && p === '/api/settings') return json(res, 200, settings);
     if (req.method === 'GET' && p === '/api/spec') return json(res, 200, await getSpec(url.searchParams.get('urn') ?? ''));
     if (req.method === 'GET' && p.startsWith('/api/pending/')) {
       const id = p.split('/')[3];
       const wait = Math.min(Number(url.searchParams.get('wait')) || 0, 600);
       const t0 = Date.now();
       let item = state.pending.find((x) => x.id === id);
-      while (item && ['pending', 'running'].includes(item.status) && Date.now() - t0 < wait * 1000) {
+      while (item && ['pending', 'queued', 'running'].includes(item.status) && Date.now() - t0 < wait * 1000) {
         await new Promise((r) => setTimeout(r, 500));
         item = state.pending.find((x) => x.id === id);
       }
@@ -363,12 +463,29 @@ const server = http.createServer(async (req, res) => {
       if (method.startsWith('get')) {
         return json(res, 200, { result: await gwCall(method, body.params ?? {}, { title: body.title }) });
       }
-      const item = await createPending({ method, params: body.params ?? {}, title: body.title, note: body.note });
-      return json(res, 202, { pending: item });
+      const [item] = await createPendingMany([{ method, params: body.params ?? {}, title: body.title, note: body.note }]);
+      return json(res, 202, { pending: item, approvalMode: settings.approvalMode });
+    }
+    // 一次提交多项写操作，例如同时新建多条规则
+    if (p === '/api/batch') {
+      const items = (body.items ?? []).map((it) => ({ method: String(it.method ?? 'setGraph'), params: it.params ?? {}, title: it.title, note: it.note }));
+      const list = await createPendingMany(items, body.title);
+      return json(res, 202, { pending: list, batchId: list[0]?.batchId, approvalMode: settings.approvalMode });
+    }
+    if (p === '/api/settings') {
+      saveSettings(body);
+      return json(res, 200, settings);
+    }
+    if (p === '/api/pending/approve-all' || p === '/api/pending/reject-all') {
+      const ids = Array.isArray(body.ids) ? body.ids.map(String)
+        : state.pending.filter((x) => x.status === 'pending' && (!body.batchId || x.batchId === body.batchId)
+          && (p.endsWith('reject-all') || x.method !== 'setGraph' || x.validation?.ok)).map((x) => x.id);
+      if (p.endsWith('approve-all')) await approveMany(ids, 'user'); else rejectMany(ids);
+      return json(res, 200, { pending: ids.map((id) => state.pending.find((x) => x.id === id)) });
     }
     const m = p.match(/^\/api\/pending\/(\w+)\/(approve|reject)$/);
     if (m) {
-      if (m[2] === 'approve') await approvePending(m[1]); else rejectPending(m[1]);
+      if (m[2] === 'approve') await approveMany([m[1]], 'user'); else rejectMany([m[1]]);
       return json(res, 200, state.pending.find((x) => x.id === m[1]));
     }
     return json(res, 404, { error: 'not found' });

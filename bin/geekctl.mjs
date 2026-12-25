@@ -17,6 +17,7 @@ const HELP = `用法：geekctl <命令> [参数]
   rule <id>                   输出一条规则的完整 JSON（{id, nodes, cfg}）
   spec <did|urn>              设备能力：属性/事件/动作的 siid、piid、中文名、取值
   pending                     待确认操作列表
+  settings                    当前批准方式（manual 人工 / auto 自动）
   call <方法> [JSON]           调用以 get 开头的只读接口，例如 call getVarList '{}'
 
 向用户展示
@@ -24,10 +25,14 @@ const HELP = `用法：geekctl <命令> [参数]
   focus rule|pending <id>     让网页画布切换到某条规则或草稿
 
 修改（提交后等待用户在网页上批准）
-  propose <文件|-> [标题]      提交规则 JSON（{id, nodes, cfg}），新建或覆盖同 id 规则
+  propose <文件|-> [标题]      提交一条规则 JSON（{id, nodes, cfg}），新建或覆盖同 id 规则
+                              新建时可省略 id 和 cfg，改写 {name, nodes}，由控制台分配 id
+  propose-batch <文件...>      一次提交多条规则；也可传一个 JSON 数组文件
+                              整批先全部校验，有一条格式错误则整批不提交
   delete <id> [标题]           提交删除规则
   enable <id> / disable <id>   提交启用 / 停用规则
-  wait <待确认id> [秒]         等待用户处理，输出最终状态（done / rejected / failed）
+  wait <待确认id...> [--timeout 秒]  等待处理完成，输出每项最终状态（done / rejected / failed）
+                              自动批准模式下通常几秒内返回 done
 
 其他
   diagram rule|pending <id> [风格]   生成可分享的流程图，输出网址
@@ -53,12 +58,17 @@ async function req(method, path, body) {
 const state = () => req('GET', '/api/state');
 const out = (x) => console.log(typeof x === 'string' ? x : JSON.stringify(x, null, 2));
 
+const brief = (p) => ({ pendingId: p.id, ruleId: p.params?.id, status: p.status, title: p.title, validation: p.validation, diff: p.diff });
+const hint = (mode, ids) => console.error(mode === 'auto'
+  ? `已提交（自动批准模式，校验通过会直接写入）。用 geekctl wait ${ids.join(' ')} 确认结果。`
+  : `已提交，等待用户在网页上批准。可用 geekctl wait ${ids.join(' ')} 等待结果。`);
+
 async function submit(method, params, title) {
   const r = await req('POST', '/api/call', { method, params, title });
-  const p = r.pending;
-  out({ pendingId: p.id, status: p.status, title: p.title, validation: p.validation, diff: p.diff });
-  console.error(`已提交，等待用户在网页上批准。可用 geekctl wait ${p.id} 等待结果。`);
+  out(brief(r.pending));
+  hint(r.approvalMode, [r.pending.id]);
 }
+const readJson = (file) => JSON.parse(file === '-' ? fs.readFileSync(0, 'utf8') : fs.readFileSync(file, 'utf8'));
 
 async function findRule(id) {
   const s = await state();
@@ -120,25 +130,49 @@ const cmds = {
   },
   async propose(file, ...title) {
     if (!file) throw new Error('用法：propose <文件|-> [标题]');
-    const rule = JSON.parse(file === '-' ? fs.readFileSync(0, 'utf8') : fs.readFileSync(file, 'utf8'));
-    const name = rule.cfg?.userData?.name ?? rule.id;
-    await submit('setGraph', rule, title.join(' ') || `更新「${name}」`);
+    const rule = readJson(file);
+    if (Array.isArray(rule)) throw new Error('文件是数组，请用 propose-batch');
+    await submit('setGraph', rule, title.join(' ') || undefined);
   },
+  async 'propose-batch'(...files) {
+    if (!files.length) throw new Error('用法：propose-batch <文件...>');
+    const rules = files.flatMap((f) => { const j = readJson(f); return Array.isArray(j) ? j : [j]; });
+    const r = await req('POST', '/api/batch', { items: rules.map((params) => ({ method: 'setGraph', params })) });
+    out({ batchId: r.batchId, items: r.pending.map(brief) });
+    hint(r.approvalMode, r.pending.map((p) => p.id));
+  },
+  async settings() { out(await req('GET', '/api/settings')); },
   async delete(id, ...title) {
     const g = await findRule(id);
     await submit('deleteGraph', { id }, title.join(' ') || `删除「${g.cfg.userData?.name ?? id}」`);
   },
   async enable(id) { const g = await findRule(id); await submit('changeGraphConfig', { ...g.cfg, enable: true }, `启用「${g.cfg.userData?.name ?? id}」`); },
   async disable(id) { const g = await findRule(id); await submit('changeGraphConfig', { ...g.cfg, enable: false }, `停用「${g.cfg.userData?.name ?? id}」`); },
-  async wait(id, sec = '300') {
-    if (!id) throw new Error('用法：wait <待确认id> [秒]');
-    const deadline = Date.now() + Number(sec) * 1000;
-    let p;
-    do {
-      p = await req('GET', `/api/pending/${encodeURIComponent(id)}?wait=${Math.min(60, Math.max(1, Math.ceil((deadline - Date.now()) / 1000)))}`);
-    } while (['pending', 'running'].includes(p.status) && Date.now() < deadline);
-    out({ pendingId: p.id, status: p.status, error: p.error });
-    if (p.status !== 'done') process.exitCode = 3;
+  async wait(...argv) {
+    let sec = 300;
+    const ids = [];
+    for (let i = 0; i < argv.length; i++) {
+      if (argv[i] === '--timeout') sec = Number(argv[++i]);
+      else ids.push(argv[i]);
+    }
+    // 兼容旧写法 wait <id> <秒>：最后一个参数不是已有的待确认 id 时当作秒数
+    if (ids.length >= 2 && !argv.includes('--timeout')) {
+      const known = new Set((await state()).pending.map((x) => x.id));
+      if (!known.has(ids[ids.length - 1])) sec = Number(ids.pop());
+    }
+    if (!ids.length) throw new Error('用法：wait <待确认id...> [--timeout 秒]');
+    const deadline = Date.now() + sec * 1000;
+    const results = [];
+    for (const id of ids) {
+      let p;
+      do {
+        const left = Math.min(60, Math.max(1, Math.ceil((deadline - Date.now()) / 1000)));
+        p = await req('GET', `/api/pending/${encodeURIComponent(id)}?wait=${left}`);
+      } while (['pending', 'queued', 'running'].includes(p.status) && Date.now() < deadline);
+      results.push({ pendingId: p.id, ruleId: p.params?.id, status: p.status, approvedBy: p.approvedBy, error: p.error });
+    }
+    out(results.length === 1 ? results[0] : results);
+    if (results.some((r) => r.status !== 'done')) process.exitCode = 3;
   },
   async diagram(kind, id, preset) {
     if (!['rule', 'pending'].includes(kind) || !id) throw new Error('用法：diagram rule|pending <id> [风格]');

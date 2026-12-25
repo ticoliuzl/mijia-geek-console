@@ -4,15 +4,12 @@
 
 - 规则画布：节点按触发、条件、动作着色，点击节点查看设备、属性和上下游，可以播放信号流向。
 - 草稿对比：AI 修改已有规则时，新增、修改、删除的节点分别标出。
-- 写入保护：所有写操作都要你在网页上批准；写入前用网关网页自带的校验器检查，覆盖或删除前自动备份原规则。
+- 写入可控：在「设置」里选择逐条人工批准或自动批准；写入前用网关网页自带的校验器检查，覆盖或删除前自动备份原规则。
+- 批量操作：AI 可以一次提交多条规则，你可以一次批准整批。
 - 任意 AI 可用：提供命令行 `geekctl`、HTTP 接口和一份 Agent Skill。
-- 8 种画面风格，深浅色主题；可导出可分享的流程图（可选）。
+- 8 种画面风格，深浅色主题。
 
 > 这是非官方工具，依赖极客版网页的内部实现，网关固件或网页更新后可能需要适配。第一次写入前建议先在极客版里做一次备份。
-
-## 工作原理
-
-极客版网页只通过一条加密的 WebSocket 和网关通信（用米家 App 里的登录码做密钥交换，之后的消息先压缩再加密）。控制台在后台用 Chrome 打开网关网页，借用网页自带的连接代码调用网关接口，因此不需要自己实现加密协议，登录码也不会保存。
 
 ## 环境要求
 
@@ -48,6 +45,18 @@ node server.mjs <网关IP>          # 例如 node server.mjs 192.168.1.10
 | 切换画面风格 | 顶部「画面风格」或 `S` |
 | 深浅色主题 | `T` |
 | 显示 / 隐藏待确认与操作记录 | 「📋 记录」或 `R` |
+| 批准方式、记录面板行为 | 「⚙ 设置」 |
+
+### 批准写入
+
+在「⚙ 设置」里选择：
+
+- **逐条人工批准**（默认）：AI 提交的每项修改都显示在右侧「待确认」，点「批准写入」才执行。有多项待确认时，可以「批准 N 项」一次处理整批（校验未通过的不会被批准）。
+- **自动批准**：修改通过规则校验后立即写入网关，页面顶部显示「自动批准」标记。校验未通过的仍留在待确认里。删除规则默认仍需人工确认，可在设置里改为也自动执行。
+
+设置保存在本机 `config.local.json`，重启后保留。
+
+### 记录面板
 
 右侧面板默认收起。未连接网关、或出现新的待确认操作时会自动展开；收起时按钮上显示待确认数量，AI 的说明会在画布底部浮出提示。
 
@@ -73,8 +82,9 @@ node bin/geekctl.mjs devices 门锁            # 查设备
 node bin/geekctl.mjs spec <did>              # 设备属性、事件、动作
 node bin/geekctl.mjs rule <id> > rule.json   # 导出规则
 node bin/geekctl.mjs note "准备修改回家自动化"   # 在网页上显示说明
-node bin/geekctl.mjs propose rule.json       # 提交草稿，等你批准
-node bin/geekctl.mjs wait <待确认id>          # 等待批准结果
+node bin/geekctl.mjs propose rule.json       # 提交一条规则
+node bin/geekctl.mjs propose-batch a.json b.json   # 一次提交多条规则
+node bin/geekctl.mjs wait <待确认id...>       # 等待处理结果
 ```
 
 `node bin/geekctl.mjs help` 查看全部命令。环境变量 `GEEK_URL` 指定控制台地址，`GEEK_FROM` 指定说明的署名（如 `Claude`）。
@@ -82,41 +92,6 @@ node bin/geekctl.mjs wait <待确认id>          # 等待批准结果
 ### 方式三：HTTP 接口
 
 见 [skill/mijia-geek-console/references/http-api.md](skill/mijia-geek-console/references/http-api.md)。
-
-## 安全说明
-
-- 控制台只监听 `127.0.0.1`，只接受本机请求，并拒绝非 JSON 的跨站请求。
-- AI 只能直接调用 `get` 开头的只读接口。新建、覆盖、删除、启停规则都进入「待确认」，在网页上点「批准写入」后才执行。
-- 「批准」接口本身是本机 HTTP 接口，技术上本机程序也能调用。Skill 明确禁止 AI 调用它；如果你让 AI 拥有不受限的 shell 权限，请留意它执行的命令。
-- 覆盖、删除、启停已有规则前，原规则备份到 `rules/backup/`。
-- `devices.json`、`rules/`、`diagrams/`、`config.local.json` 含个人数据或本机路径，已在 `.gitignore` 中排除。
-
-## 流程图导出（可选）
-
-「生成流程图」把当前规则或草稿生成一个可单独打开、可导出 PNG/SVG 的 HTML 页面，保存在 `diagrams/` 下，并沿用当前的画面风格。它需要一个兼容的 workflow 流程图渲染器命令行工具，通过以下任一方式配置路径：
-
-```bash
-export DIAGRAM_RENDERER=/path/to/renderer.mjs
-```
-
-或在项目根目录创建 `config.local.json`：
-
-```json
-{ "diagramRenderer": "/path/to/renderer.mjs" }
-```
-
-未配置时按钮不可用，其他功能不受影响。
-
-## 目录结构
-
-```
-server.mjs        控制台服务：网页、HTTP 接口、待确认队列、备份
-gateway.mjs       网关连接：后台浏览器加载极客版网页并调用接口
-diagram.mjs       规则转流程图描述，调用渲染器
-public/index.html 控制台网页
-bin/geekctl.mjs   命令行客户端
-skill/            给 AI 助手的 Agent Skill
-```
 
 ## 许可证
 
